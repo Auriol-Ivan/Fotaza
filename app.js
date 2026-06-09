@@ -1,6 +1,7 @@
 import express from "express";
 import dotenv from "dotenv";
-import { obtenerUsuarios } from "./src/models/usuarioModel.js";
+import { obtenerUsuarios } from "./src/models/usuariosModel.js";
+import usuariosRoutes from "./src/routes/usuariosRoutes.js";
 
 dotenv.config();
 
@@ -12,10 +13,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 //ruta
-app.get("/", async (req, res) => {
-    const usuarios = await obtenerUsuarios();
-    res.json(usuarios);
-});
+app.use("/usuarios", usuariosRoutes);
 
 
 //servidor
