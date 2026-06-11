@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import { obtenerUsuarios } from "./src/models/usuariosModel.js";
 import usuariosRoutes from "./src/routes/usuariosRoutes.js";
 import publicacionesRoutes from "./src/routes/publicacionesRoutes.js";
+import imagenesRoutes from "./src/routes/imagenesRoutes.js";
 
 dotenv.config();
 
@@ -16,6 +17,7 @@ app.use(express.urlencoded({ extended: true }));
 //ruta
 app.use("/usuarios", usuariosRoutes);
 app.use("/publicaciones", publicacionesRoutes);
+app.use("/imagenes", imagenesRoutes);
 
 //servidor
 app.listen(PORT, () => {
