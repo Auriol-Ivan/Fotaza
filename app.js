@@ -5,6 +5,8 @@ import usuariosRoutes from "./src/routes/usuariosRoutes.js";
 import publicacionesRoutes from "./src/routes/publicacionesRoutes.js";
 import imagenesRoutes from "./src/routes/imagenesRoutes.js";
 import comentariosRoutes from "./src/routes/comentariosRoutes.js";
+import seguidoresRoutes from "./src/routes/seguidoresRoutes.js";
+
 
 dotenv.config();
 
@@ -20,6 +22,7 @@ app.use("/usuarios", usuariosRoutes);
 app.use("/publicaciones", publicacionesRoutes);
 app.use("/imagenes", imagenesRoutes);
 app.use("/comentarios", comentariosRoutes);
+app.use("/seguidores", seguidoresRoutes);
 
 //servidor
 app.listen(PORT, () => {

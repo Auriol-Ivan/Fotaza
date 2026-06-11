@@ -1,0 +1,110 @@
+import {
+    seguirUsuario,
+    obtenerSeguidores,
+    obtenerSeguidos,
+    dejarDeSeguir
+} from "../models/seguidoresModel.js";
+
+export async function seguir(req, res) {
+
+    try {
+
+        const { seguidor_id, seguido_id } = req.body;
+
+        const seguimiento = await seguirUsuario(
+            seguidor_id,
+            seguido_id
+        );
+
+        res.status(201).json(seguimiento);
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({
+            mensaje: "Error al seguir usuario"
+        });
+
+    }
+
+}
+
+export async function listarSeguidores(req, res) {
+
+    try {
+
+        const seguidores = await obtenerSeguidores(
+            req.params.id
+        );
+
+        res.json(seguidores);
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({
+            mensaje: "Error al obtener seguidores"
+        });
+
+    }
+
+}
+
+export async function listarSeguidos(req, res) {
+
+    try {
+
+        const seguidos = await obtenerSeguidos(
+            req.params.id
+        );
+
+        res.json(seguidos);
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({
+            mensaje: "Error al obtener seguidos"
+        });
+
+    }
+
+}
+
+export async function dejarDeSeguirUsuario(req, res) {
+
+    try {
+
+        const { seguidor_id, seguido_id } = req.body;
+
+        const resultado = await dejarDeSeguir(
+            seguidor_id,
+            seguido_id
+        );
+
+        if (!resultado) {
+
+            return res.status(404).json({
+                mensaje: "Seguimiento no encontrado"
+            });
+
+        }
+
+        res.json({
+            mensaje: "Dejó de seguir correctamente"
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({
+            mensaje: "Error al dejar de seguir"
+        });
+
+    }
+
+}
