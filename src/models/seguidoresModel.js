@@ -25,7 +25,8 @@ export async function obtenerSeguidores(usuarioId) {
          FROM seguidores s
          JOIN usuarios u
             ON s.seguidor_id = u.id
-         WHERE s.seguido_id = $1`,
+         WHERE s.seguido_id = $1
+         AND u.fecha_baja IS NULL`,
         [usuarioId]
     );
 
@@ -41,7 +42,8 @@ export async function obtenerSeguidos(usuarioId) {
          FROM seguidores s
          JOIN usuarios u
             ON s.seguido_id = u.id
-         WHERE s.seguidor_id = $1`,
+         WHERE s.seguidor_id = $1
+         AND u.fecha_baja IS NULL`,
         [usuarioId]
     );
 
