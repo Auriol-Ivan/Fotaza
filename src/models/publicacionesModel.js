@@ -1,0 +1,71 @@
+import pool from "../config/db.js";
+
+export async function obtenerPublicaciones() {
+    const resultado = await pool.query(
+        "SELECT * FROM publicaciones WHERE fecha_baja IS NULL"
+    );
+
+    return resultado.rows;
+}
+
+export async function crearPublicacion(publicacion) {
+
+    const resultado = await pool.query(
+        `INSERT INTO publicaciones
+        (usuario_id, descripcion)
+        VALUES ($1, $2)
+        RETURNING *`,
+        [
+            publicacion.usuario_id,
+            publicacion.descripcion
+        ]
+    );
+
+    return resultado.rows[0];
+}
+
+export async function obtenerPublicacionPorId(id) {
+
+    const resultado = await pool.query(
+        `SELECT *
+         FROM publicaciones
+         WHERE id = $1
+         AND fecha_baja IS NULL`,
+        [id]
+    );
+
+    return resultado.rows[0];
+}
+
+export async function actualizarPublicacion(id, publicacion) {
+
+    const resultado = await pool.query(
+        `UPDATE publicaciones
+         SET usuario_id = $1,
+             descripcion = $2
+         WHERE id = $3
+         AND fecha_baja IS NULL
+         RETURNING *`,
+        [
+            publicacion.usuario_id,
+            publicacion.descripcion,
+            id
+        ]
+    );
+
+    return resultado.rows[0];
+}
+
+export async function eliminarPublicacion(id) {
+
+    const resultado = await pool.query(
+        `UPDATE publicaciones
+         SET fecha_baja = CURRENT_TIMESTAMP
+         WHERE id = $1
+         AND fecha_baja IS NULL
+         RETURNING *`,
+        [id]
+    );
+
+    return resultado.rows[0];
+}
