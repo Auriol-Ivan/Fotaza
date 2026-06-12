@@ -69,4 +69,31 @@ html
 
                 p= publicacion.descripcion
 
+            h3 Comentarios
+
+            each comentario in publicacion.comentarios
+
+                p
+                    strong #{comentario.nombre}:
+                    |  #{comentario.comentario}
+                    
+            form(action="/comentarios" method="POST")
+
+                input(
+                    type="hidden"
+                    name="publicacion_id"
+                    value=publicacion.id
+                )
+
+                textarea(
+                    name="comentario"
+                    placeholder="Escribí un comentario"
+                    required
+                )
+
+                br
+
+                button(type="submit")
+                    | Comentar
+
             hr

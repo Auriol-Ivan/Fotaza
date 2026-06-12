@@ -67,3 +67,23 @@ export async function eliminarComentario(id) {
 
     return resultado.rows[0];
 }
+
+export async function obtenerComentariosPorPublicacion(
+    publicacionId
+) {
+
+    const resultado = await pool.query(
+        `SELECT
+            c.*,
+            u.nombre
+         FROM comentarios c
+         JOIN usuarios u
+            ON c.usuario_id = u.id
+         WHERE c.publicacion_id = $1
+         AND c.fecha_baja IS NULL
+         ORDER BY c.fecha`,
+        [publicacionId]
+    );
+
+    return resultado.rows;
+}

@@ -11,6 +11,7 @@ import { obtenerPublicaciones } from "./src/models/publicacionesModel.js";
 import { obtenerUsuarioPorEmail } from "./src/models/usuariosModel.js";
 import session from "express-session";
 import { buscarPorEtiqueta } from "./src/models/publicacionesModel.js";
+import { obtenerComentariosPorPublicacion} from "./src/models/comentariosModel.js";
 
 dotenv.config();
 
@@ -47,7 +48,12 @@ app.get("/", async (req, res) => {
     }
     const publicaciones =
         await obtenerPublicaciones();
-
+    for (const publicacion of publicaciones) {
+        publicacion.comentarios =
+            await obtenerComentariosPorPublicacion(
+                publicacion.id
+            );
+    }
     res.render("index", {
         publicaciones,
         usuario: req.session.nombre

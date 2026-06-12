@@ -24,9 +24,15 @@ export async function registrarComentario(req, res) {
 
     try {
 
-        const nuevaComentario = await crearComentario(req.body);
+        const comentario = {
+            publicacion_id: req.body.publicacion_id,
+            usuario_id: req.session.usuarioId,
+            comentario: req.body.comentario
+        };
 
-        res.status(201).json(nuevaComentario);
+        await crearComentario(comentario);
+
+        res.redirect("/");
 
     } catch (error) {
 
