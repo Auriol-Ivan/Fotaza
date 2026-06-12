@@ -12,11 +12,12 @@ export async function crearPublicacion(publicacion) {
 
     const resultado = await pool.query(
         `INSERT INTO publicaciones
-        (usuario_id, descripcion)
-        VALUES ($1, $2)
+        (usuario_id, titulo, descripcion)
+        VALUES ($1, $2, $3)
         RETURNING *`,
         [
             publicacion.usuario_id,
+            publicacion.titulo,
             publicacion.descripcion
         ]
     );
@@ -41,13 +42,13 @@ export async function actualizarPublicacion(id, publicacion) {
 
     const resultado = await pool.query(
         `UPDATE publicaciones
-         SET usuario_id = $1,
+         SET titulo = $1,
              descripcion = $2
          WHERE id = $3
          AND fecha_baja IS NULL
          RETURNING *`,
         [
-            publicacion.usuario_id,
+            publicacion.titulo,
             publicacion.descripcion,
             id
         ]
