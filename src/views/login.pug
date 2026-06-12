@@ -1,0 +1,33 @@
+doctype html
+html
+    head
+        title Login
+
+    body
+
+        h1 Iniciar sesión
+
+        form(action="/login" method="POST")
+
+            label Email
+            input(
+                type="email"
+                name="email"
+                required
+            )
+
+            br
+            br
+
+            label Contraseña
+            input(
+                type="password"
+                name="password"
+                required
+            )
+
+            br
+            br
+
+            button(type="submit")
+                Ingresar

@@ -1,0 +1,23 @@
+doctype html
+html
+    head
+        title Fotaza
+
+
+    body
+
+        h1 Fotaza
+
+if usuario
+    p Usuario conectado: #{usuario}
+else
+    p No hay usuario logueado
+    
+        each publicacion in publicaciones
+
+            h2= publicacion.titulo
+
+            if publicacion.descripcion
+                p= publicacion.descripcion
+
+            hr

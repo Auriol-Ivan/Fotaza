@@ -80,3 +80,16 @@ export async function eliminarUsuario(id) {
 
     return resultado.rows[0];
 }
+
+export async function obtenerUsuarioPorEmail(email) {
+
+    const resultado = await pool.query(
+        `SELECT *
+         FROM usuarios
+         WHERE email = $1
+         AND fecha_baja IS NULL`,
+        [email]
+    );
+
+    return resultado.rows[0];
+}
