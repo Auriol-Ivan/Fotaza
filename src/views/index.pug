@@ -3,20 +3,22 @@ html
     head
         title Fotaza
 
-
     body
 
-h1 Fotaza
+        h1 Fotaza
 
-p Usuario conectado: #{usuario}
+        p Usuario conectado: #{usuario}
 
-a(href="/logout") Cerrar sesión
+        a(href="/publicaciones/nueva")
+            | Nueva publicación
 
-if usuario
-    p Usuario conectado: #{usuario}
-else
-    p No hay usuario logueado
-    
+        |  |
+
+        a(href="/logout")
+            | Cerrar sesión
+
+        hr
+
         each publicacion in publicaciones
 
             h2= publicacion.titulo
