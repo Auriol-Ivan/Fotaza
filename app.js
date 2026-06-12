@@ -10,6 +10,7 @@ import etiquetasRoutes from "./src/routes/etiquetasRoutes.js";
 import { obtenerPublicaciones } from "./src/models/publicacionesModel.js";
 import { obtenerUsuarioPorEmail } from "./src/models/usuariosModel.js";
 import session from "express-session";
+import { buscarPorEtiqueta } from "./src/models/publicacionesModel.js";
 
 dotenv.config();
 
@@ -63,6 +64,21 @@ app.get("/logout", (req, res) => {
         res.redirect("/login");
     });
 
+});
+app.get("/buscar", async (req, res) => {
+
+    if (!req.session.usuarioId) {
+        return res.redirect("/login");
+    }
+
+    const publicaciones =
+        await buscarPorEtiqueta(
+            req.query.etiqueta
+        );
+    res.render("resultadosBusqueda", {
+        publicaciones,
+        etiqueta: req.query.etiqueta
+    });
 });
 
 app.post("/login", async (req, res) => {

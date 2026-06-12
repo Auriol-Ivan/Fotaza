@@ -18,8 +18,21 @@ html
             | Cerrar sesión
 
         hr
+form(action="/buscar" method="GET")
 
-        each publicacion in publicaciones
+    input(
+        type="text"
+        name="etiqueta"
+        placeholder="Buscar por etiqueta"
+        required
+    )
+
+    button(type="submit")
+        | Buscar
+
+hr
+
+each publicacion in publicaciones
 
             h2= publicacion.titulo
 

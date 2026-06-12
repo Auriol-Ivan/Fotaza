@@ -1,0 +1,22 @@
+doctype html
+html
+    head
+        title Resultados
+
+    body
+
+        h1 Resultados para "#{etiqueta}"
+
+        a(href="/")
+            | Volver
+
+        hr
+
+        each publicacion in publicaciones
+
+            h2= publicacion.titulo
+
+            if publicacion.descripcion
+                p= publicacion.descripcion
+
+            hr
