@@ -37,6 +37,44 @@ html
 
             h2= publicacion.titulo
 
+            p
+                strong Autor:
+                |  #{publicacion.autor}
+
+            if publicacion.usuario_id != usuarioId
+
+                if publicacion.siguiendo
+
+                    form(action="/seguidores" method="POST")
+
+                        input(
+                            type="hidden"
+                            name="seguido_id"
+                            value=publicacion.usuario_id
+                        )
+
+                        input(
+                            type="hidden"
+                            name="accion"
+                            value="dejar"
+                        )
+
+                        button(type="submit")
+                            | Dejar de seguir
+
+                else
+
+                    form(action="/seguidores" method="POST")
+
+                        input(
+                            type="hidden"
+                            name="seguido_id"
+                            value=publicacion.usuario_id
+                        )
+
+                        button(type="submit")
+                            | Seguir
+
             if publicacion.imagen_base64
 
                 img(
@@ -76,7 +114,7 @@ html
                 p
                     strong #{comentario.nombre}:
                     |  #{comentario.comentario}
-                    
+
             form(action="/comentarios" method="POST")
 
                 input(

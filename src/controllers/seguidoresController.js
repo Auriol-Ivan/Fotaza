@@ -9,14 +9,33 @@ export async function seguir(req, res) {
 
     try {
 
-        const { seguidor_id, seguido_id } = req.body;
+        const seguidor_id =
+            req.session.usuarioId;
 
-        const seguimiento = await seguirUsuario(
-            seguidor_id,
-            seguido_id
-        );
+        const seguido_id =
+            req.body.seguido_id;
 
-        res.status(201).json(seguimiento);
+        if (seguidor_id === Number(seguido_id)) {
+            return res.redirect("/");
+        }
+
+        if (req.body.accion === "dejar") {
+
+            await dejarDeSeguir(
+                seguidor_id,
+                seguido_id
+            );
+
+        } else {
+
+            await seguirUsuario(
+                seguidor_id,
+                seguido_id
+            );
+
+        }
+
+        res.redirect("/");
 
     } catch (error) {
 

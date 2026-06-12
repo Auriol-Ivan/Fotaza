@@ -12,6 +12,7 @@ import { obtenerUsuarioPorEmail } from "./src/models/usuariosModel.js";
 import session from "express-session";
 import { buscarPorEtiqueta } from "./src/models/publicacionesModel.js";
 import { obtenerComentariosPorPublicacion} from "./src/models/comentariosModel.js";
+import { existeSeguimiento} from "./src/models/seguidoresModel.js";
 
 dotenv.config();
 
@@ -48,15 +49,25 @@ app.get("/", async (req, res) => {
     }
     const publicaciones =
         await obtenerPublicaciones();
-    for (const publicacion of publicaciones) {
-        publicacion.comentarios =
-            await obtenerComentariosPorPublicacion(
-                publicacion.id
-            );
-    }
+for (const publicacion of publicaciones) {
+
+    publicacion.comentarios =
+        await obtenerComentariosPorPublicacion(
+            publicacion.id
+        );
+
+    publicacion.siguiendo =
+        !!(
+            await existeSeguimiento(
+                req.session.usuarioId,
+                publicacion.usuario_id
+            )
+        );
+}
     res.render("index", {
         publicaciones,
-        usuario: req.session.nombre
+        usuario: req.session.nombre,
+        usuarioId: req.session.usuarioId
     });
 });
 

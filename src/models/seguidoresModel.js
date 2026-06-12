@@ -68,3 +68,22 @@ export async function dejarDeSeguir(
 
     return resultado.rows[0];
 }
+
+export async function existeSeguimiento(
+    seguidor_id,
+    seguido_id
+) {
+
+    const resultado = await pool.query(
+        `SELECT *
+         FROM seguidores
+         WHERE seguidor_id = $1
+         AND seguido_id = $2`,
+        [
+            seguidor_id,
+            seguido_id
+        ]
+    );
+
+    return resultado.rows[0];
+}
