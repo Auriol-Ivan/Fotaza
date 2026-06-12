@@ -1,0 +1,45 @@
+doctype html
+html
+    head
+        title Nueva publicación
+
+    body
+
+        h1 Nueva publicación
+
+        form(
+            action="/publicaciones"
+            method="POST"
+        )
+
+            label Título
+
+            br
+
+            input(
+                type="text"
+                name="titulo"
+                required
+            )
+
+            br
+            br
+
+            label Descripción
+
+            br
+
+            textarea(
+                name="descripcion"
+            )
+
+            br
+            br
+
+            button(type="submit")
+                Publicar
+
+        br
+
+        a(href="/")
+            Volver al inicio

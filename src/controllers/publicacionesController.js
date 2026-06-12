@@ -25,9 +25,15 @@ export async function registrarPublicacion(req, res) {
 
     try {
 
-        const nuevaPublicacion = await crearPublicacion(req.body);
+        const publicacion = {
+            usuario_id: req.session.usuarioId,
+            titulo: req.body.titulo,
+            descripcion: req.body.descripcion
+        };
 
-        res.status(201).json(nuevaPublicacion);
+        await crearPublicacion(publicacion);
+
+        res.redirect("/");
 
     } catch (error) {
 
@@ -150,5 +156,15 @@ export async function buscarPublicaciones(req, res) {
         });
 
     }
+
+}
+
+export function mostrarFormularioPublicacion(req, res) {
+
+    if (!req.session.usuarioId) {
+        return res.redirect("/login");
+    }
+
+    res.render("nuevaPublicacion");
 
 }

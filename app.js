@@ -1,6 +1,5 @@
 import express from "express";
 import dotenv from "dotenv";
-import { obtenerUsuarios } from "./src/models/usuariosModel.js";
 import usuariosRoutes from "./src/routes/usuariosRoutes.js";
 import publicacionesRoutes from "./src/routes/publicacionesRoutes.js";
 import imagenesRoutes from "./src/routes/imagenesRoutes.js";
@@ -42,7 +41,10 @@ app.use("/valoraciones", valoracionesRoutes);
 app.use("/etiquetas", etiquetasRoutes);
 
 app.get("/", async (req, res) => {
-        const publicaciones =
+    if (!req.session.usuarioId) {
+        return res.redirect("/login");
+    }
+    const publicaciones =
         await obtenerPublicaciones();
 
     res.render("index", {
@@ -53,6 +55,14 @@ app.get("/", async (req, res) => {
 
 app.get("/login", (req, res) => {
     res.render("login");
+});
+
+app.get("/logout", (req, res) => {
+
+    req.session.destroy(() => {
+        res.redirect("/login");
+    });
+
 });
 
 app.post("/login", async (req, res) => {
