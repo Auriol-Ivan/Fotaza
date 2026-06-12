@@ -4,6 +4,7 @@ import {
     crearPublicacion,
     actualizarPublicacion,
     eliminarPublicacion,
+    buscarPorEtiqueta,
 } from "../models/publicacionesModel.js";
 
 export async function listarPublicaciones(req, res) {
@@ -123,6 +124,29 @@ export async function modificarPublicacion(req, res) {
 
         res.status(500).json({
             mensaje: "Error al eliminar Publicacion"
+        });
+
+    }
+
+}
+
+export async function buscarPublicaciones(req, res) {
+
+    try {
+
+        const publicaciones =
+            await buscarPorEtiqueta(
+                req.params.etiqueta
+            );
+
+        res.json(publicaciones);
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({
+            mensaje: "Error en la búsqueda"
         });
 
     }

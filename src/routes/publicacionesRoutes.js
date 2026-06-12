@@ -6,6 +6,7 @@ import {
     registrarPublicacion,
     modificarPublicacion,
     darDeBajaPublicacion,
+    buscarPublicaciones,
 } from "../controllers/publicacionesController.js";
 
 const router = Router();
@@ -13,6 +14,8 @@ const router = Router();
 router.get("/", listarPublicaciones);
 
 router.post("/", registrarPublicacion);
+
+router.get( "/buscar/:etiqueta", buscarPublicaciones);
 
 router.get("/:id", obtenerPublicacion);
 
