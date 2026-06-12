@@ -63,3 +63,22 @@ export async function eliminarValoracion(id) {
 
     return resultado.rows[0];
 }
+
+export async function obtenerValoracionPorUsuarioEImagen(
+    usuario_id,
+    imagen_id
+) {
+
+    const resultado = await pool.query(
+        `SELECT *
+         FROM valoraciones
+         WHERE usuario_id = $1
+         AND imagen_id = $2`,
+        [
+            usuario_id,
+            imagen_id
+        ]
+    );
+
+    return resultado.rows[0];
+}

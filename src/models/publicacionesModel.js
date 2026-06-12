@@ -5,12 +5,23 @@ export async function obtenerPublicaciones() {
     const resultado = await pool.query(
         `SELECT
             p.*,
-            i.imagen_base64
+            i.id AS imagen_id,
+            i.imagen_base64,
+            COALESCE(
+                ROUND(AVG(v.puntuacion), 1),
+                0
+            ) AS promedio_valoracion
         FROM publicaciones p
         LEFT JOIN imagenes i
             ON p.id = i.publicacion_id
             AND i.fecha_baja IS NULL
+        LEFT JOIN valoraciones v
+            ON i.id = v.imagen_id
         WHERE p.fecha_baja IS NULL
+        GROUP BY
+            p.id,
+            i.id,
+            i.imagen_base64
         ORDER BY p.id`
     );
 

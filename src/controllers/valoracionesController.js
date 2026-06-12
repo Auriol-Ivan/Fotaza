@@ -4,6 +4,7 @@ import {
     crearValoracion,
     actualizarValoracion,
     eliminarValoracion,
+    obtenerValoracionPorUsuarioEImagen,
 } from "../models/valoracionesModel.js";
 
 export async function listarValoraciones(req, res) {
@@ -24,16 +25,44 @@ export async function registrarValoracion(req, res) {
 
     try {
 
-        const nuevaValoracion = await crearValoracion(req.body);
+        const valoracionExistente =
+            await obtenerValoracionPorUsuarioEImagen(
+                req.session.usuarioId,
+                req.body.imagen_id
+            );
 
-        res.status(201).json(nuevaValoracion);
+        if (valoracionExistente) {
+
+            await actualizarValoracion(
+                valoracionExistente.id,
+                {
+                    puntuacion:
+                        req.body.puntuacion
+                }
+            );
+
+        } else {
+
+            await crearValoracion({
+                usuario_id:
+                    req.session.usuarioId,
+                imagen_id:
+                    req.body.imagen_id,
+                puntuacion:
+                    req.body.puntuacion
+            });
+
+        }
+
+        res.redirect("/");
 
     } catch (error) {
 
         console.error(error);
 
         res.status(500).json({
-            mensaje: "Error al crear Valoracion"
+            mensaje:
+                "Error al crear Valoracion"
         });
 
     }
