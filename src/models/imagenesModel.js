@@ -12,12 +12,12 @@ export async function crearImagen(imagen) {
 
     const resultado = await pool.query(
         `INSERT INTO imagenes
-        (publicacion_id, ruta, orden)
+        (publicacion_id, imagen_base64, orden)
         VALUES ($1, $2, $3)
         RETURNING *`,
         [
             imagen.publicacion_id,
-            imagen.ruta,
+            imagen.imagen_base64,
             imagen.orden,
         ]
     );
@@ -42,12 +42,13 @@ export async function actualizarImagen(id, imagen) {
 
     const resultado = await pool.query(
         `UPDATE imagenes
-         SET ruta = $1,
+         SET imagen_base64 = $1,
              orden = $2
          WHERE id = $3
+         AND fecha_baja IS NULL
          RETURNING *`,
         [
-            imagen.ruta,
+            imagen.imagen_base64,
             imagen.orden,
             id
         ]

@@ -10,6 +10,7 @@ html
         form(
             action="/publicaciones"
             method="POST"
+            enctype="multipart/form-data"
         )
 
             label Título
@@ -19,6 +20,20 @@ html
             input(
                 type="text"
                 name="titulo"
+                required
+            )
+
+            br
+            br
+
+            label Imagen
+
+            br
+
+            input(
+                type="file"
+                name="imagen"
+                accept="image/*"
                 required
             )
 
@@ -37,9 +52,9 @@ html
             br
 
             button(type="submit")
-                |Publicar
+                | Publicar
 
         br
 
         a(href="/")
-            Volver al inicio
+            | Volver al inicio

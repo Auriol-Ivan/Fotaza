@@ -9,12 +9,16 @@ import {
     buscarPublicaciones,
     mostrarFormularioPublicacion,
 } from "../controllers/publicacionesController.js";
+import multer from "multer";
 
+const upload = multer({
+    dest: "uploads/"
+});
 const router = Router();
 
 router.get("/", listarPublicaciones);
 
-router.post("/", registrarPublicacion);
+router.post( "/", upload.single("imagen"), registrarPublicacion);
 
 router.get( "/buscar/:etiqueta", buscarPublicaciones);
 

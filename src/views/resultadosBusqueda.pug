@@ -16,7 +16,15 @@ html
 
             h2= publicacion.titulo
 
+            if publicacion.imagen_base64
+
+                img(
+                    src=publicacion.imagen_base64
+                    style="max-width:400px; height:auto;"
+                )
+
             if publicacion.descripcion
+
                 p= publicacion.descripcion
 
             hr

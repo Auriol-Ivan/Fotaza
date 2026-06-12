@@ -18,25 +18,34 @@ html
             | Cerrar sesión
 
         hr
-form(action="/buscar" method="GET")
 
-    input(
-        type="text"
-        name="etiqueta"
-        placeholder="Buscar por etiqueta"
-        required
-    )
+        form(action="/buscar" method="GET")
 
-    button(type="submit")
-        | Buscar
+            input(
+                type="text"
+                name="etiqueta"
+                placeholder="Buscar por etiqueta"
+                required
+            )
 
-hr
+            button(type="submit")
+                | Buscar
 
-each publicacion in publicaciones
+        hr
+
+        each publicacion in publicaciones
 
             h2= publicacion.titulo
 
+            if publicacion.imagen_base64
+
+                img(
+                    src=publicacion.imagen_base64
+                    style="max-width:400px;"
+                )
+
             if publicacion.descripcion
+
                 p= publicacion.descripcion
 
             hr

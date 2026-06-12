@@ -1,8 +1,17 @@
 import pool from "../config/db.js";
 
 export async function obtenerPublicaciones() {
+
     const resultado = await pool.query(
-        "SELECT * FROM publicaciones WHERE fecha_baja IS NULL"
+        `SELECT
+            p.*,
+            i.imagen_base64
+        FROM publicaciones p
+        LEFT JOIN imagenes i
+            ON p.id = i.publicacion_id
+            AND i.fecha_baja IS NULL
+        WHERE p.fecha_baja IS NULL
+        ORDER BY p.id`
     );
 
     return resultado.rows;
@@ -74,12 +83,17 @@ export async function eliminarPublicacion(id) {
 export async function buscarPorEtiqueta(nombreEtiqueta) {
 
     const resultado = await pool.query(
-        `SELECT DISTINCT p.*
+        `SELECT DISTINCT
+            p.*,
+            i.imagen_base64
          FROM publicaciones p
          JOIN publicacion_etiqueta pe
             ON p.id = pe.publicacion_id
          JOIN etiquetas e
             ON pe.etiqueta_id = e.id
+         LEFT JOIN imagenes i
+            ON p.id = i.publicacion_id
+            AND i.fecha_baja IS NULL
          WHERE e.nombre ILIKE $1
          AND p.fecha_baja IS NULL`,
         [nombreEtiqueta]

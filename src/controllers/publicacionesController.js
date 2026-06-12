@@ -6,6 +6,9 @@ import {
     eliminarPublicacion,
     buscarPorEtiqueta,
 } from "../models/publicacionesModel.js";
+import { crearImagen }
+    from "../models/imagenesModel.js";
+import fs from "fs";
 
 export async function listarPublicaciones(req, res) {
     try {
@@ -25,13 +28,33 @@ export async function registrarPublicacion(req, res) {
 
     try {
 
+        if (!req.file) {
+            return res.status(400).send(
+                "Debe seleccionar una imagen"
+            );
+        }
+
         const publicacion = {
             usuario_id: req.session.usuarioId,
             titulo: req.body.titulo,
             descripcion: req.body.descripcion
         };
 
-        await crearPublicacion(publicacion);
+        const nuevaPublicacion =
+            await crearPublicacion(publicacion);
+
+        const imagenBuffer =
+            fs.readFileSync(req.file.path);
+
+        const imagenBase64 =
+            `data:${req.file.mimetype};base64,` +
+            imagenBuffer.toString("base64");
+
+        await crearImagen({
+            publicacion_id: nuevaPublicacion.id,
+            imagen_base64: imagenBase64,
+            orden: 1
+        });
 
         res.redirect("/");
 
