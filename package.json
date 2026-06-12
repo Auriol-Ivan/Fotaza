@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "node app.js"
+  "start": "node app.js",
+  "dev": "node app.js"
   },
   "dependencies": {
     "dotenv": "^16.0.0",
