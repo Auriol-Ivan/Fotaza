@@ -8,6 +8,11 @@ import {
 } from "../models/publicacionesModel.js";
 import { crearImagen }
     from "../models/imagenesModel.js";
+    import {
+    obtenerEtiquetaPorNombre,
+    crearEtiqueta,
+    asociarEtiqueta
+} from "../models/etiquetasModel.js";
 import fs from "fs";
 
 export async function listarPublicaciones(req, res) {
@@ -43,6 +48,12 @@ export async function registrarPublicacion(req, res) {
         const nuevaPublicacion =
             await crearPublicacion(publicacion);
 
+        const etiquetas =
+            req.body.etiquetas
+                ?.split(",")
+                .map(e => e.trim())
+                .filter(e => e.length > 0);
+
         const imagenBuffer =
             fs.readFileSync(req.file.path);
 
@@ -55,6 +66,29 @@ export async function registrarPublicacion(req, res) {
             imagen_base64: imagenBase64,
             orden: 1
         });
+
+        for (const nombreEtiqueta of etiquetas || []) {
+
+            let etiqueta =
+                await obtenerEtiquetaPorNombre(
+                    nombreEtiqueta
+                );
+
+            if (!etiqueta) {
+
+                etiqueta =
+                    await crearEtiqueta(
+                        nombreEtiqueta
+                    );
+
+            }
+
+            await asociarEtiqueta(
+                nuevaPublicacion.id,
+                etiqueta.id
+            );
+
+        }
 
         res.redirect("/");
 
