@@ -40,6 +40,7 @@ export async function agregarEtiquetaAPublicacion(
 
     return resultado.rows[0];
 }
+
 export async function obtenerEtiquetaPorNombre(nombre) {
 
     const resultado = await pool.query(
@@ -50,35 +51,5 @@ export async function obtenerEtiquetaPorNombre(nombre) {
     );
 
     return resultado.rows[0];
-
-}
-
-export async function crearEtiqueta(nombre) {
-
-    const resultado = await pool.query(
-        `INSERT INTO etiquetas(nombre)
-         VALUES ($1)
-         RETURNING *`,
-        [nombre]
-    );
-
-    return resultado.rows[0];
-
-}
-
-export async function asociarEtiqueta(
-    publicacionId,
-    etiquetaId
-) {
-
-    await pool.query(
-        `INSERT INTO publicacion_etiqueta
-        (publicacion_id, etiqueta_id)
-        VALUES ($1, $2)`,
-        [
-            publicacionId,
-            etiquetaId
-        ]
-    );
 
 }

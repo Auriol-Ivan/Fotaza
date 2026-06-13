@@ -8,10 +8,10 @@ import {
 } from "../models/publicacionesModel.js";
 import { crearImagen }
     from "../models/imagenesModel.js";
-    import {
+import {
     obtenerEtiquetaPorNombre,
     crearEtiqueta,
-    asociarEtiqueta
+    agregarEtiquetaAPublicacion
 } from "../models/etiquetasModel.js";
 import fs from "fs";
 
@@ -77,13 +77,13 @@ export async function registrarPublicacion(req, res) {
             if (!etiqueta) {
 
                 etiqueta =
-                    await crearEtiqueta(
-                        nombreEtiqueta
-                    );
+                    await crearEtiqueta({
+                        nombre: nombreEtiqueta
+                    });
 
             }
 
-            await asociarEtiqueta(
+            await agregarEtiquetaAPublicacion(
                 nuevaPublicacion.id,
                 etiqueta.id
             );
