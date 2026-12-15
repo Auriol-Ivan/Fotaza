@@ -7,8 +7,8 @@ import {
 } from "../models/comentariosModel.js";
 
 import {
-    obtenerPublicacionPorId
-} from "../models/publicacionesModel.js";
+    obtenerImagenPorId
+} from "../models/imagenesModel.js";
 
 function validarId(id) {
     return (
@@ -61,13 +61,13 @@ export async function registrarComentario(req, res) {
     try {
 
         const {
-            publicacion_id,
+            imagen_id,
             comentario
-        } = req.body;
+        } = req.body ?? {};
 
-        if (!validarId(publicacion_id)) {
+        if (!validarId(imagen_id)) {
             return res.status(400).json({
-                mensaje: "ID de publicación inválido"
+                mensaje: "ID de imagen inválido"
             });
         }
 
@@ -80,28 +80,34 @@ export async function registrarComentario(req, res) {
             });
         }
 
-        const publicacion =
-            await obtenerPublicacionPorId(
-                Number(publicacion_id)
+        const imagen =
+            await obtenerImagenPorId(
+                Number(imagen_id)
             );
 
-        if (!publicacion) {
+        if (!imagen) {
             return res.status(404).json({
-                mensaje: "Publicación no encontrada"
+                mensaje: "Imagen no encontrada"
+            });
+        }
+
+        if (imagen.comentarios_cerrados) {
+            return res.status(403).json({
+                mensaje: "Los comentarios de esta imagen están cerrados"
             });
         }
 
         const nuevoComentario = await crearComentario(
             {
-                publicacion_id: Number(publicacion_id),
+                imagen_id: Number(imagen_id),
                 comentario: comentario.trim()
             },
             req.usuario.id
         );
 
         if (!nuevoComentario) {
-            return res.status(404).json({
-                mensaje: "Publicación no encontrada"
+            return res.status(409).json({
+                mensaje: "La imagen ya no admite comentarios"
             });
         }
 
@@ -180,7 +186,23 @@ export async function modificarComentario(req, res) {
             });
         }
 
-        const textoComentario = req.body.comentario;
+        const imagen = await obtenerImagenPorId(
+            comentario.imagen_id
+        );
+
+        if (!imagen) {
+            return res.status(404).json({
+                mensaje: "Imagen no encontrada"
+            });
+        }
+
+        if (imagen.comentarios_cerrados) {
+            return res.status(403).json({
+                mensaje: "Los comentarios de esta imagen están cerrados"
+            });
+        }
+
+        const textoComentario = req.body?.comentario;
 
         const errorValidacion =
             validarTextoComentario(textoComentario);
@@ -201,8 +223,8 @@ export async function modificarComentario(req, res) {
             );
 
         if (!comentarioActualizado) {
-            return res.status(404).json({
-                mensaje: "Comentario no encontrado"
+            return res.status(409).json({
+                mensaje: "El comentario ya no puede modificarse"
             });
         }
 

@@ -8,6 +8,7 @@ export async function obtenerPublicaciones() {
             u.nombre AS autor,
             i.id AS imagen_id,
             i.imagen_base64,
+            i.comentarios_cerrados,
             COALESCE(
                 ROUND(AVG(v.puntuacion), 1),
                 0
@@ -25,7 +26,8 @@ export async function obtenerPublicaciones() {
             p.id,
             u.nombre,
             i.id,
-            i.imagen_base64
+            i.imagen_base64,
+            i.comentarios_cerrados
         ORDER BY p.id`
     );
 

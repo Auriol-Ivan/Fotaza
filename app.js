@@ -18,7 +18,7 @@ import {
 } from "./src/models/publicacionesModel.js";
 
 import { obtenerUsuarioPorEmail, obtenerUsuarioPorId } from "./src/models/usuariosModel.js";
-import { obtenerComentariosPorPublicacion } from "./src/models/comentariosModel.js";
+import { obtenerComentariosPorImagen } from "./src/models/comentariosModel.js";
 import { existeSeguimiento } from "./src/models/seguidoresModel.js";
 
 dotenv.config();
@@ -95,35 +95,44 @@ app.use("/valoraciones", valoracionesRoutes);
 app.use("/etiquetas", etiquetasRoutes);
 
 // Página principal
-app.get("/", async (req, res) => {
+app.get("/", validarSesionWeb, async (req, res) => {
 
-    if (!req.session.usuarioId) {
-        return res.redirect("/login");
-    }
+    try {
 
-    const publicaciones = await obtenerPublicaciones();
+        const publicaciones = await obtenerPublicaciones();
 
-    for (const publicacion of publicaciones) {
+        for (const publicacion of publicaciones) {
 
-        publicacion.comentarios =
-            await obtenerComentariosPorPublicacion(
-                publicacion.id
-            );
-
-        publicacion.siguiendo =
-            !!(
-                await existeSeguimiento(
-                    req.session.usuarioId,
-                    publicacion.usuario_id
+            publicacion.comentarios = publicacion.imagen_id
+                ? await obtenerComentariosPorImagen(
+                    publicacion.imagen_id
                 )
-            );
-    }
+                : [];
 
-    res.render("index", {
-        publicaciones,
-        usuario: req.session.nombre,
-        usuarioId: req.session.usuarioId
-    });
+            publicacion.siguiendo =
+                !!(
+                    await existeSeguimiento(
+                        req.usuario.id,
+                        publicacion.usuario_id
+                    )
+                );
+        }
+
+        res.render("index", {
+            publicaciones,
+            usuario: req.usuario.nombre,
+            usuarioId: req.usuario.id
+        });
+
+    } catch (error) {
+
+        console.error("Error al cargar publicaciones:", error);
+
+        res.status(500).send(
+            "No se pudieron cargar las publicaciones"
+        );
+
+    }
 });
 
 // Mostrar formulario de inicio de sesión
@@ -149,21 +158,29 @@ app.get("/logout", (req, res) => {
 });
 
 // Buscar publicaciones
-app.get("/buscar", async (req, res) => {
+app.get("/buscar", validarSesionWeb, async (req, res) => {
 
-    if (!req.session.usuarioId) {
-        return res.redirect("/login");
-    }
+    try {
 
-    const publicaciones =
-        await buscarPorEtiqueta(
-            req.query.etiqueta
+        const publicaciones =
+            await buscarPorEtiqueta(
+                req.query.etiqueta
+            );
+
+        res.render("resultadosBusqueda", {
+            publicaciones,
+            etiqueta: req.query.etiqueta
+        });
+
+    } catch (error) {
+
+        console.error("Error al buscar publicaciones:", error);
+
+        res.status(500).send(
+            "No se pudo realizar la búsqueda"
         );
 
-    res.render("resultadosBusqueda", {
-        publicaciones,
-        etiqueta: req.query.etiqueta
-    });
+    }
 });
 
 // Procesar inicio de sesión

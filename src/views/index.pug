@@ -103,35 +103,50 @@ html
                     button(type="submit")
                         | Valorar
 
-            if publicacion.descripcion
+                        if publicacion.descripcion
 
                 p= publicacion.descripcion
 
-            h3 Comentarios
+            if publicacion.imagen_id
 
-            each comentario in publicacion.comentarios
+                h3 Comentarios
 
-                p
-                    strong #{comentario.nombre}:
-                    |  #{comentario.comentario}
+                if publicacion.comentarios.length
 
-            form(action="/comentarios" method="POST")
+                    each comentario in publicacion.comentarios
 
-                input(
-                    type="hidden"
-                    name="publicacion_id"
-                    value=publicacion.id
-                )
+                        p
+                            strong #{comentario.nombre}:
+                            |  #{comentario.comentario}
 
-                textarea(
-                    name="comentario"
-                    placeholder="Escribí un comentario"
-                    required
-                )
+                else
 
-                br
+                    p Todavía no hay comentarios.
 
-                button(type="submit")
-                    | Comentar
+                if publicacion.comentarios_cerrados
+
+                    p Los comentarios de esta imagen están cerrados.
+
+                else
+
+                    form(action="/comentarios" method="POST")
+
+                        input(
+                            type="hidden"
+                            name="imagen_id"
+                            value=publicacion.imagen_id
+                        )
+
+                        textarea(
+                            name="comentario"
+                            placeholder="Escribí un comentario"
+                            maxlength="1000"
+                            required
+                        )
+
+                        br
+
+                        button(type="submit")
+                            | Comentar
 
             hr
