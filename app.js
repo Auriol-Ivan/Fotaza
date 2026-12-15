@@ -10,13 +10,14 @@ import comentariosRoutes from "./src/routes/comentariosRoutes.js";
 import seguidoresRoutes from "./src/routes/seguidoresRoutes.js";
 import valoracionesRoutes from "./src/routes/valoracionesRoutes.js";
 import etiquetasRoutes from "./src/routes/etiquetasRoutes.js";
+import { rateLimit } from "express-rate-limit";
 
 import {
     obtenerPublicaciones,
     buscarPorEtiqueta
 } from "./src/models/publicacionesModel.js";
 
-import { obtenerUsuarioPorEmail } from "./src/models/usuariosModel.js";
+import { obtenerUsuarioPorEmail, obtenerUsuarioPorId } from "./src/models/usuariosModel.js";
 import { obtenerComentariosPorPublicacion } from "./src/models/comentariosModel.js";
 import { existeSeguimiento } from "./src/models/seguidoresModel.js";
 
@@ -24,6 +25,12 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT;
+const SESSION_SECRET = process.env.SESSION_SECRET;
+const esProduccion = process.env.NODE_ENV === "production";
+
+if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
+    throw new Error("SESSION_SECRET no está configurado correctamente");
+}
 
 // Pug
 app.set("view engine", "pug");
@@ -35,11 +42,48 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use(
     session({
-        secret: "fotaza-secreto",
+        name: "fotaza.sid",
+        secret: SESSION_SECRET,
         resave: false,
-        saveUninitialized: false
+        saveUninitialized: false,
+        cookie: {
+            httpOnly: true,
+            secure: esProduccion,
+            sameSite: "lax",
+            maxAge: 24 * 60 * 60 * 1000
+        }
     })
 );
+
+async function validarSesionWeb(req, res, next) {
+
+    if (!req.session.usuarioId) {
+        return res.redirect("/login");
+    }
+
+    try {
+        const usuario = await obtenerUsuarioPorId(
+            req.session.usuarioId
+        );
+
+        if (!usuario) {
+            return req.session.destroy(() => {
+                res.clearCookie("fotaza.sid");
+                res.redirect("/login");
+            });
+        }
+
+        req.usuario = usuario;
+        req.session.nombre = usuario.nombre;
+        req.session.rolId = usuario.rol_id;
+
+        next();
+
+    } catch (error) {
+        console.error("Error al validar sesión:", error);
+        res.status(500).send("No se pudo verificar la sesión");
+    }
+}
 
 // Rutas
 app.use("/usuarios", usuariosRoutes);
@@ -90,10 +134,18 @@ app.get("/login", (req, res) => {
 // Cerrar sesión
 app.get("/logout", (req, res) => {
 
-    req.session.destroy(() => {
+    req.session.destroy((error) => {
+
+        if (error) {
+            console.error("Error al cerrar sesión:", error);
+            return res.status(500).send(
+                "No se pudo cerrar la sesión"
+            );
+        }
+
+        res.clearCookie("fotaza.sid");
         res.redirect("/login");
     });
-
 });
 
 // Buscar publicaciones
@@ -115,7 +167,16 @@ app.get("/buscar", async (req, res) => {
 });
 
 // Procesar inicio de sesión
-app.post("/login", async (req, res) => {
+const limitarLogin = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skipSuccessfulRequests: true,
+    message: "Demasiados intentos de inicio de sesión. Intentá nuevamente en 15 minutos."
+});
+
+app.post("/login", limitarLogin, async (req, res) => {
 
     try {
 
@@ -129,6 +190,12 @@ app.post("/login", async (req, res) => {
         ) {
             return res.status(400).send(
                 "Debés ingresar el correo y la contraseña"
+            );
+        }
+
+        if (Buffer.byteLength(password, "utf8") > 72) {
+            return res.status(401).send(
+                "Correo o contraseña incorrectos"
             );
         }
 
