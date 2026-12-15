@@ -1,6 +1,7 @@
 import pool from "../config/db.js";
+import { prepararImagenVisible } from "../services/imagenesService.js";
 
-function agruparPublicaciones(filas) {
+async function agruparPublicaciones(filas) {
 
     const publicaciones = new Map();
 
@@ -22,13 +23,17 @@ function agruparPublicaciones(filas) {
 
         if (fila.imagen_id !== null) {
 
-            publicaciones.get(fila.id).imagenes.push({
+            const imagen = await prepararImagenVisible({
                 id: fila.imagen_id,
                 imagen_base64: fila.imagen_base64,
                 orden: fila.orden,
+                copyright: fila.copyright,
+                marca_agua: fila.marca_agua,
                 comentarios_cerrados: fila.comentarios_cerrados,
                 promedio_valoracion: fila.promedio_valoracion
             });
+
+            publicaciones.get(fila.id).imagenes.push(imagen);
 
         }
 
@@ -37,7 +42,9 @@ function agruparPublicaciones(filas) {
     return Array.from(publicaciones.values());
 }
 
-export async function obtenerPublicaciones() {
+export async function obtenerPublicaciones(
+    soloSinCopyright = false
+) {
 
     const resultado = await pool.query(
         `SELECT
@@ -46,6 +53,8 @@ export async function obtenerPublicaciones() {
             i.id AS imagen_id,
             i.imagen_base64,
             i.orden,
+            i.copyright,
+            i.marca_agua,
             i.comentarios_cerrados,
             COALESCE(
                 ROUND(AVG(v.puntuacion), 1),
@@ -54,23 +63,30 @@ export async function obtenerPublicaciones() {
         FROM publicaciones p
         JOIN usuarios u
             ON p.usuario_id = u.id
-        LEFT JOIN imagenes i
+        JOIN imagenes i
             ON p.id = i.publicacion_id
             AND i.fecha_baja IS NULL
         LEFT JOIN valoraciones v
             ON i.id = v.imagen_id
         WHERE p.fecha_baja IS NULL
+        AND (
+            $1::boolean = FALSE
+            OR i.copyright = FALSE
+        )
         GROUP BY
             p.id,
             u.nombre,
             i.id,
             i.imagen_base64,
             i.orden,
+            i.copyright,
+            i.marca_agua,
             i.comentarios_cerrados
         ORDER BY
             p.id,
             i.orden,
-            i.id`
+            i.id`,
+        [soloSinCopyright]
     );
 
     return agruparPublicaciones(resultado.rows);
@@ -109,12 +125,16 @@ export async function crearPublicacionCompleta(
 
             await cliente.query(
                 `INSERT INTO imagenes
-                    (publicacion_id, imagen_base64, orden)
-                 VALUES ($1, $2, $3)`,
+                    (publicacion_id, imagen_base64, orden, copyright, marca_agua)
+                 VALUES ($1, $2, $3, $4, $5)`,
                 [
                     nuevaPublicacion.id,
                     imagen.imagen_base64,
-                    imagen.orden
+                    imagen.orden,
+                    imagen.copyright ?? true,
+                    (imagen.copyright ?? true)
+                        ? (imagen.marca_agua ?? null)
+                        : null
                 ]
             );
 
@@ -191,7 +211,7 @@ export async function obtenerPublicacionParaEditar(id) {
     }
 
     const resultadoImagenes = await pool.query(
-        `SELECT id, imagen_base64, orden
+        `SELECT id, imagen_base64, orden, copyright, marca_agua
          FROM imagenes
          WHERE publicacion_id = $1
          AND fecha_baja IS NULL
@@ -224,7 +244,8 @@ export async function actualizarPublicacion(
     usuarioId,
     etiquetas,
     imagenesNuevas,
-    idsEliminar
+    idsEliminar,
+    configuracionesImagenes = []
 ) {
 
     const cliente = await pool.connect();
@@ -319,6 +340,31 @@ export async function actualizarPublicacion(
             };
         }
 
+        // Validar las configuraciones de imágenes existentes
+        const configuracionesPorId = new Map();
+
+        for (const configuracion of configuracionesImagenes) {
+
+            if (
+                !idsActuales.has(configuracion.id) ||
+                configuracionesPorId.has(configuracion.id)
+            ) {
+
+                await cliente.query("ROLLBACK");
+
+                return {
+                    ok: false,
+                    estado: 400,
+                    mensaje: "Configuración de imagen inválida o duplicada"
+                };
+            }
+
+            configuracionesPorId.set(
+                configuracion.id,
+                configuracion
+            );
+        }
+
         const cantidadFinal =
             imagenesActuales.length -
             idsEliminar.length +
@@ -383,12 +429,40 @@ export async function actualizarPublicacion(
 
         for (const imagen of imagenesConservadas) {
 
-            await cliente.query(
-                `UPDATE imagenes
-                 SET orden = $1
-                 WHERE id = $2`,
-                [orden, imagen.id]
-            );
+            const configuracion =
+                configuracionesPorId.get(imagen.id);
+
+            if (configuracion) {
+
+                await cliente.query(
+                    `UPDATE imagenes
+             SET orden = $1,
+                 copyright = $2,
+                 marca_agua = $3
+             WHERE id = $4
+             AND publicacion_id = $5
+             AND fecha_baja IS NULL`,
+                    [
+                        orden,
+                        configuracion.copyright,
+                        configuracion.copyright
+                            ? configuracion.marca_agua
+                            : null,
+                        imagen.id,
+                        id
+                    ]
+                );
+
+            } else {
+
+                await cliente.query(
+                    `UPDATE imagenes
+             SET orden = $1
+             WHERE id = $2`,
+                    [orden, imagen.id]
+                );
+
+            }
 
             orden++;
         }
@@ -398,12 +472,16 @@ export async function actualizarPublicacion(
 
             await cliente.query(
                 `INSERT INTO imagenes
-                    (publicacion_id, imagen_base64, orden)
-                 VALUES ($1, $2, $3)`,
+                    (publicacion_id, imagen_base64, orden, copyright, marca_agua)
+                 VALUES ($1, $2, $3, $4, $5)`,
                 [
                     id,
                     imagen.imagen_base64,
-                    orden
+                    orden,
+                    imagen.copyright ?? true,
+                    (imagen.copyright ?? true)
+                        ? (imagen.marca_agua ?? null)
+                        : null
                 ]
             );
 
@@ -479,7 +557,10 @@ export async function eliminarPublicacion(id, usuarioId) {
     return resultado.rows[0];
 }
 
-export async function buscarPorEtiqueta(nombreEtiqueta) {
+export async function buscarPorEtiqueta(
+    nombreEtiqueta,
+    soloSinCopyright = false
+) {
 
     const resultado = await pool.query(
         `SELECT
@@ -488,6 +569,8 @@ export async function buscarPorEtiqueta(nombreEtiqueta) {
             i.id AS imagen_id,
             i.imagen_base64,
             i.orden,
+            i.copyright,
+            i.marca_agua,
             i.comentarios_cerrados,
             COALESCE(
                 ROUND(AVG(v.puntuacion), 1),
@@ -496,12 +579,16 @@ export async function buscarPorEtiqueta(nombreEtiqueta) {
         FROM publicaciones p
         JOIN usuarios u
             ON p.usuario_id = u.id
-        LEFT JOIN imagenes i
+        JOIN imagenes i
             ON p.id = i.publicacion_id
             AND i.fecha_baja IS NULL
         LEFT JOIN valoraciones v
             ON i.id = v.imagen_id
         WHERE p.fecha_baja IS NULL
+        AND (
+            $2::boolean = FALSE
+            OR i.copyright = FALSE
+        )
         AND EXISTS (
             SELECT 1
             FROM publicacion_etiqueta pe
@@ -516,12 +603,14 @@ export async function buscarPorEtiqueta(nombreEtiqueta) {
             i.id,
             i.imagen_base64,
             i.orden,
+            i.copyright,
+            i.marca_agua,
             i.comentarios_cerrados
         ORDER BY
             p.id,
             i.orden,
             i.id`,
-        [nombreEtiqueta]
+        [nombreEtiqueta, soloSinCopyright]
     );
 
     return agruparPublicaciones(resultado.rows);

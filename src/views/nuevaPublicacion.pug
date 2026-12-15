@@ -31,7 +31,7 @@ html
 
             br
 
-            input(
+            input#selectorImagenes(
                 type="file"
                 name="imagenes"
                 accept="image/jpeg,image/png,image/webp"
@@ -41,6 +41,8 @@ html
 
             p Podés seleccionar hasta 10 imágenes de 5 MB cada una.
             p Formatos permitidos: JPEG, PNG y WebP.
+
+            #configuracionImagenes
 
             br
 
@@ -77,3 +79,171 @@ html
 
         a(href="/")
             | Volver al inicio
+
+        script.
+            const selectorImagenes =
+                document.getElementById("selectorImagenes");
+
+            const contenedor =
+                document.getElementById("configuracionImagenes");
+
+            let urlsTemporales = [];
+
+            selectorImagenes.addEventListener("change", function () {
+
+                // Liberar las vistas previas anteriores
+                urlsTemporales.forEach(url => {
+                    URL.revokeObjectURL(url);
+                });
+
+                urlsTemporales = [];
+
+                contenedor.replaceChildren();
+
+                const archivos = Array.from(
+                    selectorImagenes.files
+                );
+
+                if (archivos.length > 10) {
+
+                    alert("Podés seleccionar hasta 10 imágenes.");
+
+                    selectorImagenes.value = "";
+
+                    return;
+                }
+
+                if (archivos.some(
+                    archivo => archivo.size > 5 * 1024 * 1024
+                )) {
+
+                    alert("Cada imagen puede pesar hasta 5 MB.");
+
+                    selectorImagenes.value = "";
+
+                    return;
+                }
+
+                archivos.forEach((archivo, indice) => {
+
+                    const bloque = document.createElement("fieldset");
+
+                    bloque.style.marginBottom = "15px";
+                    bloque.style.padding = "15px";
+
+                    const encabezado =
+                        document.createElement("legend");
+
+                    encabezado.textContent =
+                        `Imagen ${indice + 1}: ${archivo.name}`;
+
+                    bloque.appendChild(encabezado);
+
+                    // Vista previa
+                    const vistaPrevia =
+                        document.createElement("img");
+
+                    const url = URL.createObjectURL(archivo);
+
+                    urlsTemporales.push(url);
+
+                    vistaPrevia.src = url;
+                    vistaPrevia.alt = archivo.name;
+                    vistaPrevia.style.maxWidth = "250px";
+                    vistaPrevia.style.maxHeight = "200px";
+                    vistaPrevia.style.objectFit = "contain";
+                    vistaPrevia.style.display = "block";
+                    vistaPrevia.style.marginBottom = "10px";
+
+                    bloque.appendChild(vistaPrevia);
+
+                    // Licencia individual
+                    const etiquetaLicencia =
+                        document.createElement("label");
+
+                    etiquetaLicencia.textContent = "Licencia: ";
+
+                    etiquetaLicencia.htmlFor =
+                        `copyright_${indice}`;
+
+                    const licencia =
+                        document.createElement("select");
+
+                    licencia.name = "copyright";
+                    licencia.id = `copyright_${indice}`;
+
+                    const opcionCopyright =
+                        document.createElement("option");
+
+                    opcionCopyright.value = "true";
+                    opcionCopyright.textContent = "Con copyright";
+
+                    const opcionLibre =
+                        document.createElement("option");
+
+                    opcionLibre.value = "false";
+                    opcionLibre.textContent = "Sin copyright";
+
+                    licencia.appendChild(opcionCopyright);
+                    licencia.appendChild(opcionLibre);
+
+                    bloque.appendChild(etiquetaLicencia);
+                    bloque.appendChild(licencia);
+
+                    // Configuración de marca de agua
+                    const bloqueMarca =
+                        document.createElement("div");
+
+                    bloqueMarca.style.marginTop = "10px";
+
+                    const etiquetaMarca =
+                        document.createElement("label");
+
+                    etiquetaMarca.textContent =
+                        "Marca de agua (opcional): ";
+
+                    etiquetaMarca.htmlFor =
+                        `marca_agua_${indice}`;
+
+                    const marca =
+                        document.createElement("input");
+
+                    marca.type = "text";
+                    marca.name = "marca_agua";
+                    marca.id = `marca_agua_${indice}`;
+                    marca.maxLength = 150;
+
+                    marca.placeholder =
+                        "Ej: © Mi nombre";
+
+                    const ayuda =
+                        document.createElement("p");
+
+                    ayuda.textContent =
+                        "Dejá el campo vacío si no querés aplicar una marca de agua.";
+
+                    bloqueMarca.appendChild(etiquetaMarca);
+                    bloqueMarca.appendChild(marca);
+                    bloqueMarca.appendChild(ayuda);
+
+                    bloque.appendChild(bloqueMarca);
+
+                    // Mostrar u ocultar la marca según la licencia
+                    licencia.addEventListener("change", function () {
+
+                        const tieneCopyright =
+                            licencia.value === "true";
+
+                        bloqueMarca.hidden = !tieneCopyright;
+
+                        if (!tieneCopyright) {
+                            marca.value = "";
+                        }
+
+                    });
+
+                    contenedor.appendChild(bloque);
+
+                });
+
+            });

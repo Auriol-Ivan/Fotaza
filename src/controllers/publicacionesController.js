@@ -10,7 +10,8 @@ import {
 
 function validarId(id) {
     return Number.isSafeInteger(Number(id))
-        && Number(id) > 0;
+        && Number(id) > 0
+        && Number(id) <= 2147483647;
 }
 
 function validarFormatoImagen(archivo) {
@@ -52,12 +53,239 @@ function validarFormatoImagen(archivo) {
     }
 }
 
-export async function listarPublicaciones(req, res) {
+function prepararImagenes(archivos, datos) {
+
+    const normalizarCampo = valor => {
+
+        if (valor === undefined) {
+            return [];
+        }
+
+        return Array.isArray(valor)
+            ? valor
+            : [valor];
+    };
+
+    const licencias = normalizarCampo(datos.copyright);
+    const marcasAgua = normalizarCampo(datos.marca_agua);
+
+    if (
+        datos.copyright !== undefined &&
+        licencias.length !== archivos.length
+    ) {
+        return {
+            ok: false,
+            mensaje: "Debés definir una licencia para cada imagen"
+        };
+    }
+
+    if (
+        datos.marca_agua !== undefined &&
+        marcasAgua.length !== archivos.length
+    ) {
+        return {
+            ok: false,
+            mensaje: "La configuración de marcas de agua es inválida"
+        };
+    }
+
+    const imagenes = [];
+
+    for (let indice = 0; indice < archivos.length; indice++) {
+
+        const archivo = archivos[indice];
+
+        if (!validarFormatoImagen(archivo)) {
+            return {
+                ok: false,
+                mensaje: `La imagen ${indice + 1} tiene un formato inválido`
+            };
+        }
+
+        const licencia = licencias[indice] ?? "true";
+
+        if (
+            licencia !== "true" &&
+            licencia !== "false" &&
+            licencia !== true &&
+            licencia !== false
+        ) {
+            return {
+                ok: false,
+                mensaje: `La licencia de la imagen ${indice + 1} es inválida`
+            };
+        }
+
+        const copyright =
+            licencia === "true" || licencia === true;
+
+        const textoMarca =
+            marcasAgua[indice] === undefined
+                ? ""
+                : marcasAgua[indice];
+
+        if (typeof textoMarca !== "string") {
+            return {
+                ok: false,
+                mensaje: "La marca de agua debe ser un texto"
+            };
+        }
+
+        const marcaNormalizada = textoMarca.trim();
+
+        if ([...marcaNormalizada].length > 150) {
+            return {
+                ok: false,
+                mensaje: "La marca de agua no puede superar los 150 caracteres"
+            };
+        }
+
+        if (!copyright && marcaNormalizada) {
+            return {
+                ok: false,
+                mensaje: "Las imágenes sin copyright no pueden tener marca de agua"
+            };
+        }
+
+        imagenes.push({
+
+            imagen_base64:
+                `data:${archivo.mimetype};base64,` +
+                archivo.buffer.toString("base64"),
+
+            orden: indice + 1,
+
+            copyright,
+
+            marca_agua: copyright
+                ? marcaNormalizada || null
+                : null
+
+        });
+    }
+
+    return {
+        ok: true,
+        imagenes
+    };
+}
+
+function validarConfiguracionesImagenes(datos) {
+
+    if (datos === undefined) {
+        return {
+            ok: true,
+            configuraciones: []
+        };
+    }
+
+    let configuraciones;
+
     try {
+
+        configuraciones = JSON.parse(datos);
+
+    } catch {
+
+        return {
+            ok: false,
+            mensaje: "Configuración de imágenes inválida"
+        };
+    }
+
+    if (
+        !Array.isArray(configuraciones) ||
+        configuraciones.length > 10
+    ) {
+        return {
+            ok: false,
+            mensaje: "Configuración de imágenes inválida"
+        };
+    }
+
+    const configuracionesNormalizadas = [];
+    const idsProcesados = new Set();
+
+    for (const configuracion of configuraciones) {
+
+        if (
+            !configuracion ||
+            typeof configuracion !== "object" ||
+            !Number.isInteger(configuracion.id) ||
+            !validarId(configuracion.id)
+        ) {
+            return {
+                ok: false,
+                mensaje: "ID de imagen inválido"
+            };
+        }
+
+        const id = configuracion.id;
+
+        if (idsProcesados.has(id)) {
+            return {
+                ok: false,
+                mensaje: "Configuración de imagen duplicada"
+            };
+        }
+
+        if (typeof configuracion.copyright !== "boolean") {
+            return {
+                ok: false,
+                mensaje: "Licencia de imagen inválida"
+            };
+        }
+
+        if (typeof configuracion.marca_agua !== "string") {
+            return {
+                ok: false,
+                mensaje: "La marca de agua debe ser un texto"
+            };
+        }
+
+        const marcaAgua = configuracion.marca_agua.trim();
+
+        if ([...marcaAgua].length > 150) {
+            return {
+                ok: false,
+                mensaje: "La marca de agua no puede superar los 150 caracteres"
+            };
+        }
+
+        if (!configuracion.copyright && marcaAgua) {
+            return {
+                ok: false,
+                mensaje: "Las imágenes sin copyright no pueden tener marca de agua"
+            };
+        }
+
+        idsProcesados.add(id);
+
+        configuracionesNormalizadas.push({
+            id,
+            copyright: configuracion.copyright,
+            marca_agua: configuracion.copyright
+                ? marcaAgua || null
+                : null
+        });
+    }
+
+    return {
+        ok: true,
+        configuraciones: configuracionesNormalizadas
+    };
+}
+
+export async function listarPublicaciones(req, res) {
+
+    try {
+
         const publicaciones = await obtenerPublicaciones();
 
         res.json(publicaciones);
+
     } catch (error) {
+
         console.error(error);
 
         res.status(500).json({
@@ -141,24 +369,16 @@ export async function registrarPublicacion(req, res) {
             });
         }
 
-        for (const archivo of req.files) {
+        const resultadoImagenes = prepararImagenes(
+            req.files,
+            req.body ?? {}
+        );
 
-            if (!validarFormatoImagen(archivo)) {
-                return res.status(400).json({
-                    mensaje: "Una de las imágenes tiene un formato inválido"
-                });
-            }
+        if (!resultadoImagenes.ok) {
+            return res.status(400).json({
+                mensaje: resultadoImagenes.mensaje
+            });
         }
-
-        const imagenes = req.files.map((archivo, indice) => ({
-
-            imagen_base64:
-                `data:${archivo.mimetype};base64,` +
-                archivo.buffer.toString("base64"),
-
-            orden: indice + 1
-
-        }));
 
         const publicacion = {
             usuario_id: req.usuario.id,
@@ -168,7 +388,7 @@ export async function registrarPublicacion(req, res) {
 
         await crearPublicacionCompleta(
             publicacion,
-            imagenes,
+            resultadoImagenes.imagenes,
             etiquetasNormalizadas
         );
 
@@ -181,7 +401,6 @@ export async function registrarPublicacion(req, res) {
         res.status(500).json({
             mensaje: "Error al crear la publicación"
         });
-
     }
 }
 
@@ -189,28 +408,32 @@ export async function obtenerPublicacion(req, res) {
 
     try {
 
-        const Publicacion = await obtenerPublicacionPorId(
-            req.params.id
-        );
+        const id = Number(req.params.id);
 
-        if (!Publicacion) {
-            return res.status(404).json({
-                mensaje: "Publicacion no encontrado"
+        if (!validarId(id)) {
+            return res.status(400).json({
+                mensaje: "ID de publicación inválido"
             });
         }
 
-        res.json(Publicacion);
+        const publicacion = await obtenerPublicacionPorId(id);
+
+        if (!publicacion) {
+            return res.status(404).json({
+                mensaje: "Publicación no encontrada"
+            });
+        }
+
+        res.json(publicacion);
 
     } catch (error) {
 
         console.error(error);
 
         res.status(500).json({
-            mensaje: "Error al obtener Publicacion"
+            mensaje: "Error al obtener publicación"
         });
-
     }
-
 }
 
 export async function modificarPublicacion(req, res) {
@@ -325,22 +548,27 @@ export async function modificarPublicacion(req, res) {
             });
         }
 
-        for (const archivo of archivos) {
+        const resultadoImagenes = prepararImagenes(
+            archivos,
+            req.body ?? {}
+        );
 
-            if (!validarFormatoImagen(archivo)) {
-                return res.status(400).json({
-                    mensaje: "Una de las imágenes tiene un formato inválido"
-                });
-            }
+        if (!resultadoImagenes.ok) {
+            return res.status(400).json({
+                mensaje: resultadoImagenes.mensaje
+            });
         }
 
-        const imagenesNuevas = archivos.map(archivo => ({
+        const resultadoConfiguraciones =
+            validarConfiguracionesImagenes(
+                req.body?.configuracionesImagenes
+            );
 
-            imagen_base64:
-                `data:${archivo.mimetype};base64,` +
-                archivo.buffer.toString("base64")
-
-        }));
+        if (!resultadoConfiguraciones.ok) {
+            return res.status(400).json({
+                mensaje: resultadoConfiguraciones.mensaje
+            });
+        }
 
         const resultado = await actualizarPublicacion(
             id,
@@ -350,8 +578,9 @@ export async function modificarPublicacion(req, res) {
             },
             req.usuario.id,
             etiquetasNormalizadas,
-            imagenesNuevas,
-            idsNormalizados
+            resultadoImagenes.imagenes,
+            idsNormalizados,
+            resultadoConfiguraciones.configuraciones
         );
 
         if (!resultado.ok) {
@@ -369,7 +598,6 @@ export async function modificarPublicacion(req, res) {
         res.status(500).json({
             mensaje: "Error al actualizar publicación"
         });
-
     }
 }
 
@@ -427,9 +655,7 @@ export async function darDeBajaPublicacion(req, res) {
         res.status(500).json({
             mensaje: "Error al eliminar publicación"
         });
-
     }
-
 }
 
 export async function buscarPublicaciones(req, res) {
@@ -450,9 +676,7 @@ export async function buscarPublicaciones(req, res) {
         res.status(500).json({
             mensaje: "Error en la búsqueda"
         });
-
     }
-
 }
 
 export function mostrarFormularioPublicacion(req, res) {
@@ -462,7 +686,6 @@ export function mostrarFormularioPublicacion(req, res) {
     }
 
     res.render("nuevaPublicacion");
-
 }
 
 export async function mostrarFormularioEdicion(req, res) {
@@ -509,6 +732,5 @@ export async function mostrarFormularioEdicion(req, res) {
         res.status(500).send(
             "Error al cargar el formulario de edición"
         );
-
     }
 }

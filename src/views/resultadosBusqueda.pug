@@ -10,11 +10,26 @@ html
         a(href="/")
             | Volver
 
+        if !autenticado
+
+            |  |
+
+            a(href="/login")
+                | Iniciar sesión
+
+            p Estás navegando como visitante. Solo se muestran imágenes sin copyright.
+
         hr
 
         if !publicaciones.length
 
-            p No se encontraron publicaciones para esta etiqueta.
+            if autenticado
+
+                p No se encontraron publicaciones para esta etiqueta.
+
+            else
+
+                p No se encontraron publicaciones públicas para esta etiqueta.
 
         each publicacion in publicaciones
 
@@ -36,6 +51,16 @@ html
                         src=imagen.imagen_base64
                         style="max-width:400px; height:auto;"
                     )
+
+                if imagen.copyright
+
+                    p Licencia: Con copyright
+
+                else
+
+                    p Licencia: Sin copyright
+
+                p Valoración promedio: #{imagen.promedio_valoracion}/5
 
                 br
                 br

@@ -10,6 +10,8 @@ import {
     obtenerPublicacionPorId
 } from "../models/publicacionesModel.js";
 
+import { prepararImagenVisible } from "../services/imagenesService.js";
+
 function validarId(id) {
     return (
         typeof id === "number" ||
@@ -42,7 +44,17 @@ export async function listarImagenes(req, res) {
 
         const imagenes = await obtenerImagenes();
 
-        res.json(imagenes);
+        const imagenesVisibles = [];
+
+        for (const imagen of imagenes) {
+
+            imagenesVisibles.push(
+                await prepararImagenVisible(imagen)
+            );
+
+        }
+
+        res.json(imagenesVisibles);
 
     } catch (error) {
 
@@ -149,7 +161,10 @@ export async function obtenerImagen(req, res) {
             });
         }
 
-        res.json(imagen);
+        const imagenVisible =
+            await prepararImagenVisible(imagen);
+
+        res.json(imagenVisible);
 
     } catch (error) {
 

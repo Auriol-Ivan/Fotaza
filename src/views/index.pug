@@ -7,15 +7,26 @@ html
 
         h1 Fotaza
 
-        p Usuario conectado: #{usuario}
+        if autenticado
 
-        a(href="/publicaciones/nueva")
-            | Nueva publicación
+            p Usuario conectado: #{usuario}
 
-        |  |
+            a(href="/publicaciones/nueva")
+                | Nueva publicación
 
-        a(href="/logout")
-            | Cerrar sesión
+            |  |
+
+            a(href="/logout")
+                | Cerrar sesión
+
+        else
+
+            p Estás navegando como visitante.
+
+            a(href="/login")
+                | Iniciar sesión
+
+            p Iniciá sesión para acceder a todas las imágenes e interactuar con otros usuarios.
 
         hr
 
@@ -25,6 +36,7 @@ html
                 type="text"
                 name="etiqueta"
                 placeholder="Buscar por etiqueta"
+                maxlength="50"
                 required
             )
 
@@ -35,7 +47,13 @@ html
 
         if !publicaciones.length
 
-            p Todavía no hay publicaciones.
+            if autenticado
+
+                p Todavía no hay publicaciones.
+
+            else
+
+                p No hay publicaciones públicas disponibles.
 
         each publicacion in publicaciones
 
@@ -45,7 +63,7 @@ html
                 strong Autor:
                 |  #{publicacion.autor}
 
-            if publicacion.usuario_id != usuarioId
+            if autenticado && publicacion.usuario_id !== usuarioId
 
                 if publicacion.siguiendo
 
@@ -79,11 +97,11 @@ html
                         button(type="submit")
                             | Seguir
 
-                        if publicacion.descripcion
+            if publicacion.descripcion
 
                 p= publicacion.descripcion
 
-            if publicacion.usuario_id === usuarioId
+            if autenticado && publicacion.usuario_id === usuarioId
 
                 a(href=`/publicaciones/${publicacion.id}/editar`)
                     | Editar publicación
@@ -105,71 +123,81 @@ html
 
                     img(
                         src=imagen.imagen_base64
-                        style="max-width:400px;"
+                        style="max-width:400px; height:auto;"
                     )
+
+                if imagen.copyright
+
+                    p Licencia: Con copyright
+
+                else
+
+                    p Licencia: Sin copyright
 
                 p Valoración promedio: #{imagen.promedio_valoracion}/5
 
-                if publicacion.usuario_id != usuarioId
+                if autenticado
 
-                    form(action="/valoraciones" method="POST")
+                    if publicacion.usuario_id !== usuarioId
 
-                        input(
-                            type="hidden"
-                            name="imagen_id"
-                            value=imagen.id
-                        )
+                        form(action="/valoraciones" method="POST")
 
-                        select(name="puntuacion")
+                            input(
+                                type="hidden"
+                                name="imagen_id"
+                                value=imagen.id
+                            )
 
-                            option(value="1") 1 ⭐
-                            option(value="2") 2 ⭐⭐
-                            option(value="3") 3 ⭐⭐⭐
-                            option(value="4") 4 ⭐⭐⭐⭐
-                            option(value="5") 5 ⭐⭐⭐⭐⭐
+                            select(name="puntuacion")
 
-                        button(type="submit")
-                            | Valorar
+                                option(value="1") 1 ⭐
+                                option(value="2") 2 ⭐⭐
+                                option(value="3") 3 ⭐⭐⭐
+                                option(value="4") 4 ⭐⭐⭐⭐
+                                option(value="5") 5 ⭐⭐⭐⭐⭐
 
-                h3 Comentarios
+                            button(type="submit")
+                                | Valorar
 
-                if imagen.comentarios.length
+                    h3 Comentarios
 
-                    each comentario in imagen.comentarios
+                    if imagen.comentarios.length
 
-                        p
-                            strong #{comentario.nombre}:
-                            |  #{comentario.comentario}
+                        each comentario in imagen.comentarios
 
-                else
+                            p
+                                strong #{comentario.nombre}:
+                                |  #{comentario.comentario}
 
-                    p Todavía no hay comentarios.
+                    else
 
-                if imagen.comentarios_cerrados
+                        p Todavía no hay comentarios.
 
-                    p Los comentarios de esta imagen están cerrados.
+                    if imagen.comentarios_cerrados
 
-                else
+                        p Los comentarios de esta imagen están cerrados.
 
-                    form(action="/comentarios" method="POST")
+                    else
 
-                        input(
-                            type="hidden"
-                            name="imagen_id"
-                            value=imagen.id
-                        )
+                        form(action="/comentarios" method="POST")
 
-                        textarea(
-                            name="comentario"
-                            placeholder="Escribí un comentario"
-                            maxlength="1000"
-                            required
-                        )
+                            input(
+                                type="hidden"
+                                name="imagen_id"
+                                value=imagen.id
+                            )
 
-                        br
+                            textarea(
+                                name="comentario"
+                                placeholder="Escribí un comentario"
+                                maxlength="1000"
+                                required
+                            )
 
-                        button(type="submit")
-                            | Comentar
+                            br
+
+                            button(type="submit")
+                                | Comentar
 
                 br
                 br

@@ -57,19 +57,34 @@ app.use(
 
 async function validarSesionWeb(req, res, next) {
 
+    req.usuario = null;
+
     if (!req.session.usuarioId) {
-        return res.redirect("/login");
+        return next();
     }
 
     try {
+
         const usuario = await obtenerUsuarioPorId(
             req.session.usuarioId
         );
 
         if (!usuario) {
-            return req.session.destroy(() => {
+
+            return req.session.destroy(error => {
+
+                if (error) {
+                    console.error(error);
+
+                    return res.status(500).send(
+                        "No se pudo eliminar la sesión inválida"
+                    );
+                }
+
                 res.clearCookie("fotaza.sid");
-                res.redirect("/login");
+
+                next();
+
             });
         }
 
@@ -80,8 +95,12 @@ async function validarSesionWeb(req, res, next) {
         next();
 
     } catch (error) {
+
         console.error("Error al validar sesión:", error);
-        res.status(500).send("No se pudo verificar la sesión");
+
+        res.status(500).send(
+            "No se pudo verificar la sesión"
+        );
     }
 }
 
@@ -95,37 +114,57 @@ app.use("/valoraciones", valoracionesRoutes);
 app.use("/etiquetas", etiquetasRoutes);
 
 // Página principal
-// Página principal
 app.get("/", validarSesionWeb, async (req, res) => {
 
     try {
 
-        const publicaciones = await obtenerPublicaciones();
+        const autenticado = !!req.usuario;
+
+        const publicaciones = await obtenerPublicaciones(
+            !autenticado
+        );
 
         for (const publicacion of publicaciones) {
 
-            for (const imagen of publicacion.imagenes) {
+            publicacion.siguiendo = false;
 
-                imagen.comentarios =
-                    await obtenerComentariosPorImagen(
-                        imagen.id
-                    );
+            if (autenticado) {
+
+                for (const imagen of publicacion.imagenes) {
+
+                    imagen.comentarios =
+                        await obtenerComentariosPorImagen(
+                            imagen.id
+                        );
+
+                }
+
+                if (publicacion.usuario_id !== req.usuario.id) {
+
+                    publicacion.siguiendo =
+                        !!(
+                            await existeSeguimiento(
+                                req.usuario.id,
+                                publicacion.usuario_id
+                            )
+                        );
+
+                }
+
+            } else {
+
+                for (const imagen of publicacion.imagenes) {
+                    imagen.comentarios = [];
+                }
 
             }
-
-            publicacion.siguiendo =
-                !!(
-                    await existeSeguimiento(
-                        req.usuario.id,
-                        publicacion.usuario_id
-                    )
-                );
         }
 
         res.render("index", {
             publicaciones,
-            usuario: req.usuario.nombre,
-            usuarioId: req.usuario.id
+            autenticado,
+            usuario: req.usuario?.nombre ?? null,
+            usuarioId: req.usuario?.id ?? null
         });
 
     } catch (error) {
@@ -157,7 +196,7 @@ app.get("/logout", (req, res) => {
         }
 
         res.clearCookie("fotaza.sid");
-        res.redirect("/login");
+        res.redirect("/");
     });
 });
 
@@ -166,14 +205,35 @@ app.get("/buscar", validarSesionWeb, async (req, res) => {
 
     try {
 
+        const autenticado = !!req.usuario;
+
+        const etiqueta = req.query.etiqueta;
+
+        if (
+            typeof etiqueta !== "string" ||
+            !etiqueta.trim() ||
+            [...etiqueta.trim()].length > 50
+        ) {
+            return res.status(400).send(
+                "Debés ingresar una etiqueta válida"
+            );
+        }
+
+        const etiquetaNormalizada =
+            etiqueta.trim().toLowerCase();
+
         const publicaciones =
             await buscarPorEtiqueta(
-                req.query.etiqueta
+                etiquetaNormalizada,
+                !autenticado
             );
 
         res.render("resultadosBusqueda", {
             publicaciones,
-            etiqueta: req.query.etiqueta
+            etiqueta: etiquetaNormalizada,
+            autenticado,
+            usuario: req.usuario?.nombre ?? null,
+            usuarioId: req.usuario?.id ?? null
         });
 
     } catch (error) {
