@@ -12,19 +12,32 @@ html
 
         hr
 
+        if !publicaciones.length
+
+            p No se encontraron publicaciones para esta etiqueta.
+
         each publicacion in publicaciones
 
             h2= publicacion.titulo
 
-            if publicacion.imagen_base64
-
-                img(
-                    src=publicacion.imagen_base64
-                    style="max-width:400px; height:auto;"
-                )
+            p
+                strong Autor:
+                |  #{publicacion.autor}
 
             if publicacion.descripcion
 
                 p= publicacion.descripcion
+
+            each imagen in publicacion.imagenes
+
+                if imagen.imagen_base64
+
+                    img(
+                        src=imagen.imagen_base64
+                        style="max-width:400px; height:auto;"
+                    )
+
+                br
+                br
 
             hr

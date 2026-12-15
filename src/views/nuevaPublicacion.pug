@@ -20,24 +20,28 @@ html
             input(
                 type="text"
                 name="titulo"
+                maxlength="255"
                 required
             )
 
             br
             br
 
-            label Imagen
+            label Imágenes
 
             br
 
             input(
                 type="file"
-                name="imagen"
-                accept="image/*"
+                name="imagenes"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
                 required
             )
 
-            br
+            p Podés seleccionar hasta 10 imágenes de 5 MB cada una.
+            p Formatos permitidos: JPEG, PNG y WebP.
+
             br
 
             label Descripción
@@ -59,9 +63,11 @@ html
                 type="text"
                 name="etiquetas"
                 placeholder="ej: humor,memes,programacion"
+                required
             )
 
-            br
+            p Separá las etiquetas con comas.
+
             br
 
             button(type="submit")

@@ -1,9 +1,7 @@
 import { Router } from "express";
 
 import {
-    listarEtiquetas,
-    registrarEtiqueta,
-    asociarEtiqueta
+    listarEtiquetas
 } from "../controllers/etiquetasController.js";
 
 import {
@@ -15,9 +13,5 @@ const router = Router();
 router.use(requiereAutenticacion);
 
 router.get("/", listarEtiquetas);
-
-router.post("/", registrarEtiqueta);
-
-router.post("/asociar", asociarEtiqueta);
 
 export default router;

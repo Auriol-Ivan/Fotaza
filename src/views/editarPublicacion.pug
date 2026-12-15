@@ -1,0 +1,101 @@
+doctype html
+html
+    head
+        title Editar publicación
+
+    body
+
+        h1 Editar publicación
+
+        form(
+            action=`/publicaciones/${publicacion.id}/editar`
+            method="POST"
+            enctype="multipart/form-data"
+        )
+
+            label Título
+            br
+
+            input(
+                type="text"
+                name="titulo"
+                value=publicacion.titulo
+                maxlength="255"
+                required
+            )
+
+            br
+            br
+
+            label Descripción
+            br
+
+            textarea(name="descripcion")= publicacion.descripcion
+
+            br
+            br
+
+            label Etiquetas
+            br
+
+            input(
+                type="text"
+                name="etiquetas"
+                value=publicacion.etiquetas.join(", ")
+                required
+            )
+
+            p Separá las etiquetas con comas.
+
+            hr
+
+            h2 Imágenes actuales
+
+            p Marcá las imágenes que quieras eliminar.
+
+            each imagen in publicacion.imagenes
+
+                div
+
+                    img(
+                        src=imagen.imagen_base64
+                        style="max-width:300px; height:auto;"
+                    )
+
+                    br
+
+                    label
+
+                        input(
+                            type="checkbox"
+                            name="imagenesEliminar"
+                            value=imagen.id
+                        )
+
+                        | Eliminar imagen
+
+                br
+
+            hr
+
+            h2 Agregar imágenes
+
+            input(
+                type="file"
+                name="imagenes"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+            )
+
+            p Cada imagen puede pesar hasta 5 MB.
+            p La publicación debe conservar entre 1 y 10 imágenes.
+
+            br
+
+            button(type="submit")
+                | Guardar cambios
+
+        br
+
+        a(href="/")
+            | Cancelar

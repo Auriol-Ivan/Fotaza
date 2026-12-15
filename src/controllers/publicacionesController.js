@@ -1,23 +1,55 @@
 import {
     obtenerPublicaciones,
     obtenerPublicacionPorId,
-    crearPublicacion,
+    obtenerPublicacionParaEditar,
+    crearPublicacionCompleta,
     actualizarPublicacion,
     eliminarPublicacion,
-    buscarPorEtiqueta,
+    buscarPorEtiqueta
 } from "../models/publicacionesModel.js";
-import { crearImagen }
-    from "../models/imagenesModel.js";
-import {
-    obtenerEtiquetaPorNombre,
-    crearEtiqueta,
-    agregarEtiquetaAPublicacion
-} from "../models/etiquetasModel.js";
-import fs from "fs";
 
 function validarId(id) {
     return Number.isSafeInteger(Number(id))
         && Number(id) > 0;
+}
+
+function validarFormatoImagen(archivo) {
+
+    const buffer = archivo.buffer;
+
+    if (!Buffer.isBuffer(buffer)) {
+        return false;
+    }
+
+    switch (archivo.mimetype) {
+
+        case "image/jpeg":
+
+            return buffer.length >= 3 &&
+                buffer[0] === 0xFF &&
+                buffer[1] === 0xD8 &&
+                buffer[2] === 0xFF;
+
+        case "image/png":
+
+            return buffer.length >= 8 &&
+                buffer.subarray(0, 8).equals(
+                    Buffer.from([
+                        0x89, 0x50, 0x4E, 0x47,
+                        0x0D, 0x0A, 0x1A, 0x0A
+                    ])
+                );
+
+        case "image/webp":
+
+            return buffer.length >= 12 &&
+                buffer.toString("ascii", 0, 4) === "RIFF" &&
+                buffer.toString("ascii", 8, 12) === "WEBP";
+
+        default:
+
+            return false;
+    }
 }
 
 export async function listarPublicaciones(req, res) {
@@ -38,72 +70,107 @@ export async function registrarPublicacion(req, res) {
 
     try {
 
-        if (!req.file) {
-            return res.status(400).send(
-                "Debe seleccionar una imagen"
-            );
+        const {
+            titulo,
+            descripcion,
+            etiquetas
+        } = req.body ?? {};
+
+        if (typeof titulo !== "string" || !titulo.trim()) {
+            return res.status(400).json({
+                mensaje: "El título es obligatorio"
+            });
         }
+
+        if ([...titulo.trim()].length > 255) {
+            return res.status(400).json({
+                mensaje: "El título no puede superar los 255 caracteres"
+            });
+        }
+
+        if (
+            descripcion !== undefined &&
+            descripcion !== null &&
+            typeof descripcion !== "string"
+        ) {
+            return res.status(400).json({
+                mensaje: "La descripción debe ser un texto"
+            });
+        }
+
+        if (!Array.isArray(req.files) || !req.files.length) {
+            return res.status(400).json({
+                mensaje: "Debés seleccionar al menos una imagen"
+            });
+        }
+
+        if (req.files.length > 10) {
+            return res.status(400).json({
+                mensaje: "Se permiten hasta 10 imágenes"
+            });
+        }
+
+        if (typeof etiquetas !== "string") {
+            return res.status(400).json({
+                mensaje: "Debés ingresar al menos una etiqueta"
+            });
+        }
+
+        const etiquetasNormalizadas = [
+            ...new Set(
+                etiquetas
+                    .split(",")
+                    .map(e => e.trim().toLowerCase())
+                    .filter(e => e.length > 0)
+            )
+        ];
+
+        if (!etiquetasNormalizadas.length) {
+            return res.status(400).json({
+                mensaje: "Debés ingresar al menos una etiqueta"
+            });
+        }
+
+        if (
+            etiquetasNormalizadas.some(
+                e => [...e].length > 50
+            )
+        ) {
+            return res.status(400).json({
+                mensaje: "Cada etiqueta puede tener hasta 50 caracteres"
+            });
+        }
+
+        for (const archivo of req.files) {
+
+            if (!validarFormatoImagen(archivo)) {
+                return res.status(400).json({
+                    mensaje: "Una de las imágenes tiene un formato inválido"
+                });
+            }
+        }
+
+        const imagenes = req.files.map((archivo, indice) => ({
+
+            imagen_base64:
+                `data:${archivo.mimetype};base64,` +
+                archivo.buffer.toString("base64"),
+
+            orden: indice + 1
+
+        }));
 
         const publicacion = {
             usuario_id: req.usuario.id,
-            titulo: req.body.titulo,
-            descripcion: req.body.descripcion
+            titulo: titulo.trim(),
+            descripcion: descripcion?.trim() || null
         };
 
-        const nuevaPublicacion =
-            await crearPublicacion(publicacion);
-
-        const etiquetas =
-            req.body.etiquetas
-                ?.split(",")
-                .map(e => e.trim())
-                .filter(e => e.length > 0);
-
-        const imagenBuffer =
-            fs.readFileSync(req.file.path);
-
-        const imagenBase64 =
-            `data:${req.file.mimetype};base64,` +
-            imagenBuffer.toString("base64");
-
-        const nuevaImagen = await crearImagen(
-            {
-                publicacion_id: nuevaPublicacion.id,
-                imagen_base64: imagenBase64,
-                orden: 1
-            },
-            req.usuario.id
+        await crearPublicacionCompleta(
+            publicacion,
+            imagenes,
+            etiquetasNormalizadas
         );
-
-        if (!nuevaImagen) {
-            throw new Error(
-                "No se pudo asociar la imagen a la publicación"
-            );
-        }
-
-        for (const nombreEtiqueta of etiquetas || []) {
-
-            let etiqueta =
-                await obtenerEtiquetaPorNombre(
-                    nombreEtiqueta
-                );
-
-            if (!etiqueta) {
-
-                etiqueta =
-                    await crearEtiqueta({
-                        nombre: nombreEtiqueta
-                    });
-
-            }
-
-            await agregarEtiquetaAPublicacion(
-                nuevaPublicacion.id,
-                etiqueta.id,
-                req.usuario.id
-            );
-
-        }
 
         res.redirect("/");
 
@@ -112,11 +179,10 @@ export async function registrarPublicacion(req, res) {
         console.error(error);
 
         res.status(500).json({
-            mensaje: "Error al crear Publicacion"
+            mensaje: "Error al crear la publicación"
         });
 
     }
-
 }
 
 export async function obtenerPublicacion(req, res) {
@@ -174,11 +240,22 @@ export async function modificarPublicacion(req, res) {
             });
         }
 
-        const { titulo, descripcion } = req.body;
+        const {
+            titulo,
+            descripcion,
+            etiquetas,
+            imagenesEliminar
+        } = req.body ?? {};
 
         if (typeof titulo !== "string" || !titulo.trim()) {
             return res.status(400).json({
                 mensaje: "El título es obligatorio"
+            });
+        }
+
+        if ([...titulo.trim()].length > 255) {
+            return res.status(400).json({
+                mensaje: "El título no puede superar los 255 caracteres"
             });
         }
 
@@ -192,23 +269,98 @@ export async function modificarPublicacion(req, res) {
             });
         }
 
-        const publicacionActualizada =
-            await actualizarPublicacion(
-                id,
-                {
-                    titulo: titulo.trim(),
-                    descripcion: descripcion?.trim() || null
-                },
-                req.usuario.id
-            );
-
-        if (!publicacionActualizada) {
-            return res.status(404).json({
-                mensaje: "Publicación no encontrada"
+        if (typeof etiquetas !== "string") {
+            return res.status(400).json({
+                mensaje: "Debés ingresar al menos una etiqueta"
             });
         }
 
-        res.json(publicacionActualizada);
+        const etiquetasNormalizadas = [
+            ...new Set(
+                etiquetas
+                    .split(",")
+                    .map(e => e.trim().toLowerCase())
+                    .filter(e => e.length > 0)
+            )
+        ];
+
+        if (!etiquetasNormalizadas.length) {
+            return res.status(400).json({
+                mensaje: "Debés ingresar al menos una etiqueta"
+            });
+        }
+
+        if (
+            etiquetasNormalizadas.some(
+                e => [...e].length > 50
+            )
+        ) {
+            return res.status(400).json({
+                mensaje: "Cada etiqueta puede tener hasta 50 caracteres"
+            });
+        }
+
+        const idsEliminar =
+            imagenesEliminar === undefined
+                ? []
+                : Array.isArray(imagenesEliminar)
+                    ? imagenesEliminar
+                    : [imagenesEliminar];
+
+        if (idsEliminar.some(idImagen => !validarId(idImagen))) {
+            return res.status(400).json({
+                mensaje: "Identificadores de imágenes inválidos"
+            });
+        }
+
+        const idsNormalizados = [
+            ...new Set(idsEliminar.map(Number))
+        ];
+
+        const archivos = req.files ?? [];
+
+        if (archivos.length > 10) {
+            return res.status(400).json({
+                mensaje: "Se permiten hasta 10 imágenes"
+            });
+        }
+
+        for (const archivo of archivos) {
+
+            if (!validarFormatoImagen(archivo)) {
+                return res.status(400).json({
+                    mensaje: "Una de las imágenes tiene un formato inválido"
+                });
+            }
+        }
+
+        const imagenesNuevas = archivos.map(archivo => ({
+
+            imagen_base64:
+                `data:${archivo.mimetype};base64,` +
+                archivo.buffer.toString("base64")
+
+        }));
+
+        const resultado = await actualizarPublicacion(
+            id,
+            {
+                titulo: titulo.trim(),
+                descripcion: descripcion?.trim() || null
+            },
+            req.usuario.id,
+            etiquetasNormalizadas,
+            imagenesNuevas,
+            idsNormalizados
+        );
+
+        if (!resultado.ok) {
+            return res.status(resultado.estado).json({
+                mensaje: resultado.mensaje
+            });
+        }
+
+        res.redirect(303, "/");
 
     } catch (error) {
 
@@ -219,7 +371,6 @@ export async function modificarPublicacion(req, res) {
         });
 
     }
-
 }
 
 export async function darDeBajaPublicacion(req, res) {
@@ -259,6 +410,10 @@ export async function darDeBajaPublicacion(req, res) {
             return res.status(404).json({
                 mensaje: "Publicación no encontrada"
             });
+        }
+
+        if (req.method === "POST") {
+            return res.redirect(303, "/");
         }
 
         res.json({
@@ -308,4 +463,52 @@ export function mostrarFormularioPublicacion(req, res) {
 
     res.render("nuevaPublicacion");
 
+}
+
+export async function mostrarFormularioEdicion(req, res) {
+
+    try {
+
+        const id = Number(req.params.id);
+
+        if (!validarId(id)) {
+            return res.status(400).send(
+                "ID de publicación inválido"
+            );
+        }
+
+        const publicacion =
+            await obtenerPublicacionParaEditar(id);
+
+        if (!publicacion) {
+            return res.status(404).send(
+                "Publicación no encontrada"
+            );
+        }
+
+        if (publicacion.usuario_id !== req.usuario.id) {
+            return res.status(403).send(
+                "No podés modificar publicaciones ajenas"
+            );
+        }
+
+        if (publicacion.denunciada) {
+            return res.status(403).send(
+                "No se puede modificar una publicación denunciada"
+            );
+        }
+
+        res.render("editarPublicacion", {
+            publicacion
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).send(
+            "Error al cargar el formulario de edición"
+        );
+
+    }
 }

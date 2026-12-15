@@ -33,6 +33,10 @@ html
 
         hr
 
+        if !publicaciones.length
+
+            p Todavía no hay publicaciones.
+
         each publicacion in publicaciones
 
             h2= publicacion.titulo
@@ -75,45 +79,63 @@ html
                         button(type="submit")
                             | Seguir
 
-            if publicacion.imagen_base64
-
-                img(
-                    src=publicacion.imagen_base64
-                    style="max-width:400px;"
-                )
-
-                p Valoración promedio: #{publicacion.promedio_valoracion}/5
-
-                form(action="/valoraciones" method="POST")
-
-                    input(
-                        type="hidden"
-                        name="imagen_id"
-                        value=publicacion.imagen_id
-                    )
-
-                    select(name="puntuacion")
-
-                        option(value="1") 1 ⭐
-                        option(value="2") 2 ⭐⭐
-                        option(value="3") 3 ⭐⭐⭐
-                        option(value="4") 4 ⭐⭐⭐⭐
-                        option(value="5") 5 ⭐⭐⭐⭐⭐
-
-                    button(type="submit")
-                        | Valorar
-
                         if publicacion.descripcion
 
                 p= publicacion.descripcion
 
-            if publicacion.imagen_id
+            if publicacion.usuario_id === usuarioId
+
+                a(href=`/publicaciones/${publicacion.id}/editar`)
+                    | Editar publicación
+
+                form(
+                    action=`/publicaciones/${publicacion.id}/eliminar`
+                    method="POST"
+                    onsubmit="return confirm('¿Estás seguro de eliminar esta publicación?');"
+                )
+
+                    button(type="submit")
+                        | Eliminar publicación
+
+                br
+
+            each imagen in publicacion.imagenes
+
+                if imagen.imagen_base64
+
+                    img(
+                        src=imagen.imagen_base64
+                        style="max-width:400px;"
+                    )
+
+                p Valoración promedio: #{imagen.promedio_valoracion}/5
+
+                if publicacion.usuario_id != usuarioId
+
+                    form(action="/valoraciones" method="POST")
+
+                        input(
+                            type="hidden"
+                            name="imagen_id"
+                            value=imagen.id
+                        )
+
+                        select(name="puntuacion")
+
+                            option(value="1") 1 ⭐
+                            option(value="2") 2 ⭐⭐
+                            option(value="3") 3 ⭐⭐⭐
+                            option(value="4") 4 ⭐⭐⭐⭐
+                            option(value="5") 5 ⭐⭐⭐⭐⭐
+
+                        button(type="submit")
+                            | Valorar
 
                 h3 Comentarios
 
-                if publicacion.comentarios.length
+                if imagen.comentarios.length
 
-                    each comentario in publicacion.comentarios
+                    each comentario in imagen.comentarios
 
                         p
                             strong #{comentario.nombre}:
@@ -123,7 +145,7 @@ html
 
                     p Todavía no hay comentarios.
 
-                if publicacion.comentarios_cerrados
+                if imagen.comentarios_cerrados
 
                     p Los comentarios de esta imagen están cerrados.
 
@@ -134,7 +156,7 @@ html
                         input(
                             type="hidden"
                             name="imagen_id"
-                            value=publicacion.imagen_id
+                            value=imagen.id
                         )
 
                         textarea(
@@ -148,5 +170,8 @@ html
 
                         button(type="submit")
                             | Comentar
+
+                br
+                br
 
             hr

@@ -95,6 +95,7 @@ app.use("/valoraciones", valoracionesRoutes);
 app.use("/etiquetas", etiquetasRoutes);
 
 // Página principal
+// Página principal
 app.get("/", validarSesionWeb, async (req, res) => {
 
     try {
@@ -103,11 +104,14 @@ app.get("/", validarSesionWeb, async (req, res) => {
 
         for (const publicacion of publicaciones) {
 
-            publicacion.comentarios = publicacion.imagen_id
-                ? await obtenerComentariosPorImagen(
-                    publicacion.imagen_id
-                )
-                : [];
+            for (const imagen of publicacion.imagenes) {
+
+                imagen.comentarios =
+                    await obtenerComentariosPorImagen(
+                        imagen.id
+                    );
+
+            }
 
             publicacion.siguiendo =
                 !!(
