@@ -2,7 +2,8 @@ import { Router } from "express";
 
 import {
     listarImagenes,
-    obtenerImagen
+    obtenerImagen,
+    cambiarEstadoComentarios
 } from "../controllers/imagenesController.js";
 
 import {
@@ -14,6 +15,8 @@ const router = Router();
 router.use(requiereAutenticacion);
 
 router.get("/", listarImagenes);
+
+router.post("/:id/comentarios", cambiarEstadoComentarios);
 
 router.get("/:id", obtenerImagen);
 

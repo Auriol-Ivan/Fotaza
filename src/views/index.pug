@@ -15,6 +15,8 @@ html
                 | Nueva publicación
 
             |  |
+            a(href="/denuncias-comentarios") Denuncias de comentarios
+            br
 
             a(href="/logout")
                 | Cerrar sesión
@@ -160,14 +162,77 @@ html
                                 | Valorar
 
                     h3 Comentarios
+                    
+                    if publicacion.usuario_id === usuarioId
+                        form(action=`/imagenes/${imagen.id}/comentarios` method="POST")
+                            input(type="hidden" name="comentarios_cerrados" value=imagen.comentarios_cerrados ? "false" : "true")
+                            if imagen.comentarios_cerrados
+                                button(type="submit") Abrir comentarios
+                            else
+                                button(type="submit") Cerrar comentarios
 
                     if imagen.comentarios.length
 
                         each comentario in imagen.comentarios
 
-                            p
-                                strong #{comentario.nombre}:
-                                |  #{comentario.comentario}
+                            div(style="margin-bottom:15px;")
+
+                                p
+                                    strong #{comentario.nombre}:
+                                    |  #{comentario.comentario}
+                                if comentario.usuario_id !== usuarioId && comentario.usuario_id !== publicacion.usuario_id
+                                    details
+                                        summary Denunciar comentario
+                                        form(action="/denuncias-comentarios" method="POST")
+                                            input(type="hidden" name="comentario_id" value=comentario.id)
+
+                                            label Motivo:
+                                            select(name="motivo_id" required)
+                                                option(value="") Seleccionar motivo
+                                                each motivo in motivosDenuncia
+                                                    option(value=motivo.id)= motivo.nombre
+
+                                            br
+
+                                            label Justificación:
+                                            textarea(name="justificacion" maxlength="1000" required)
+
+                                            br
+
+                                            button(type="submit") Enviar denuncia
+                                            
+                                if comentario.usuario_id === usuarioId
+
+                                    if !imagen.comentarios_cerrados
+
+                                        details
+
+                                            summary Editar comentario
+
+                                            form(
+                                                action=`/comentarios/${comentario.id}/editar`
+                                                method="POST"
+                                            )
+
+                                                textarea(
+                                                    name="comentario"
+                                                    maxlength="1000"
+                                                    required
+                                                )= comentario.comentario
+
+                                                br
+
+                                                button(type="submit")
+                                                    | Guardar cambios
+
+                                    form(
+                                        action=`/comentarios/${comentario.id}/eliminar`
+                                        method="POST"
+                                        onsubmit="return confirm('¿Estás seguro de eliminar este comentario?');"
+                                    )
+
+                                        button(type="submit")
+                                            | Eliminar comentario
 
                     else
 

@@ -20,6 +20,10 @@ router.get("/", listarComentarios);
 
 router.post("/", registrarComentario);
 
+router.post("/:id/editar", modificarComentario);
+
+router.post("/:id/eliminar", darDeBajaComentario);
+
 router.get("/:id", obtenerComentario);
 
 router.put("/:id", modificarComentario);

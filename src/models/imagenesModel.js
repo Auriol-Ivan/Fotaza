@@ -99,3 +99,29 @@ export async function eliminarImagen(id, usuarioId) {
 
     return resultado.rows[0];
 }
+
+export async function actualizarEstadoComentarios(
+    id,
+    comentariosCerrados,
+    usuarioId
+) {
+
+    const resultado = await pool.query(
+        `UPDATE imagenes i
+         SET comentarios_cerrados = $1
+         FROM publicaciones p
+         WHERE i.id = $2
+         AND i.publicacion_id = p.id
+         AND p.usuario_id = $3
+         AND i.fecha_baja IS NULL
+         AND p.fecha_baja IS NULL
+         RETURNING i.id, i.comentarios_cerrados`,
+        [
+            comentariosCerrados,
+            id,
+            usuarioId
+        ]
+    );
+
+    return resultado.rows[0];
+}

@@ -1,0 +1,64 @@
+doctype html
+html
+    head
+        title Denuncias de comentarios
+    body
+        h1 Denuncias de comentarios
+
+        p Usuario conectado: #{usuario}
+
+        a(href="/") Volver al inicio
+
+        hr
+
+        if !denuncias.length
+            p No tenés denuncias de comentarios pendientes.
+
+        else
+            p Denuncias pendientes: #{denuncias.length}
+
+            each denuncia in denuncias
+                div(style="border: 1px solid #ccc; padding: 15px; margin-bottom: 20px;")
+
+                    h2 Publicación: #{denuncia.publicacion}
+
+                    p
+                        strong Imagen:
+                        |  #{denuncia.imagen_id}
+
+                    p
+                        strong Autor del comentario:
+                        |  #{denuncia.autor_comentario}
+
+                    p
+                        strong Comentario denunciado:
+
+                    blockquote= denuncia.comentario
+
+                    p
+                        strong Denunciante:
+                        |  #{denuncia.denunciante}
+
+                    p
+                        strong Motivo:
+                        |  #{denuncia.motivo}
+
+                    p
+                        strong Justificación:
+                        |  #{denuncia.justificacion}
+
+                    p
+                        strong Fecha:
+                        |  #{new Date(denuncia.fecha).toLocaleString("es-AR")}
+
+                    p
+                        strong Estado:
+                        |  #{denuncia.estado}
+
+                    form(action=`/denuncias-comentarios/${denuncia.id}/aceptar` method="POST" onsubmit="return confirm('¿Seguro que querés eliminar este comentario?')")
+                        button(type="submit") Aceptar denuncia y eliminar comentario
+
+                    br
+
+                    form(action=`/denuncias-comentarios/${denuncia.id}/desestimar` method="POST" onsubmit="return confirm('¿Seguro que querés desestimar esta denuncia?')")
+                        button(type="submit") Desestimar denuncia

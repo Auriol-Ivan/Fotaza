@@ -228,8 +228,11 @@ export async function modificarComentario(req, res) {
             });
         }
 
-        res.json(comentarioActualizado);
+        if (req.method === "POST") {
+            return res.redirect(303, "/");
+        }
 
+        res.json(comentarioActualizado);
     } catch (error) {
 
         console.error(error);
@@ -279,6 +282,10 @@ export async function darDeBajaComentario(req, res) {
             return res.status(404).json({
                 mensaje: "Comentario no encontrado"
             });
+        }
+
+        if (req.method === "POST") {
+            return res.redirect(303, "/");
         }
 
         res.json({

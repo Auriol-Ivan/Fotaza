@@ -10,16 +10,13 @@ import comentariosRoutes from "./src/routes/comentariosRoutes.js";
 import seguidoresRoutes from "./src/routes/seguidoresRoutes.js";
 import valoracionesRoutes from "./src/routes/valoracionesRoutes.js";
 import etiquetasRoutes from "./src/routes/etiquetasRoutes.js";
+import denunciasComentariosRoutes from "./src/routes/denunciasComentariosRoutes.js";
 import { rateLimit } from "express-rate-limit";
-
-import {
-    obtenerPublicaciones,
-    buscarPorEtiqueta
-} from "./src/models/publicacionesModel.js";
-
+import { obtenerPublicaciones, buscarPorEtiqueta } from "./src/models/publicacionesModel.js";
 import { obtenerUsuarioPorEmail, obtenerUsuarioPorId } from "./src/models/usuariosModel.js";
 import { obtenerComentariosPorImagen } from "./src/models/comentariosModel.js";
 import { existeSeguimiento } from "./src/models/seguidoresModel.js";
+import { obtenerMotivosDenuncia } from "./src/models/denunciasComentariosModel.js";
 
 dotenv.config();
 
@@ -39,7 +36,6 @@ app.set("views", "./src/views");
 // Middlewares
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
 app.use(
     session({
         name: "fotaza.sid",
@@ -112,6 +108,7 @@ app.use("/comentarios", comentariosRoutes);
 app.use("/seguidores", seguidoresRoutes);
 app.use("/valoraciones", valoracionesRoutes);
 app.use("/etiquetas", etiquetasRoutes);
+app.use("/denuncias-comentarios", denunciasComentariosRoutes);
 
 // Página principal
 app.get("/", validarSesionWeb, async (req, res) => {
@@ -119,6 +116,10 @@ app.get("/", validarSesionWeb, async (req, res) => {
     try {
 
         const autenticado = !!req.usuario;
+
+        const motivosDenuncia = autenticado
+            ? await obtenerMotivosDenuncia()
+            : [];
 
         const publicaciones = await obtenerPublicaciones(
             !autenticado
@@ -164,7 +165,8 @@ app.get("/", validarSesionWeb, async (req, res) => {
             publicaciones,
             autenticado,
             usuario: req.usuario?.nombre ?? null,
-            usuarioId: req.usuario?.id ?? null
+            usuarioId: req.usuario?.id ?? null,
+            motivosDenuncia
         });
 
     } catch (error) {

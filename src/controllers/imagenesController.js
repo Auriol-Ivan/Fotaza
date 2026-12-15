@@ -3,7 +3,8 @@ import {
     obtenerImagenPorId,
     crearImagen,
     actualizarImagen,
-    eliminarImagen
+    eliminarImagen,
+    actualizarEstadoComentarios
 } from "../models/imagenesModel.js";
 
 import {
@@ -295,6 +296,75 @@ export async function darDeBajaImagen(req, res) {
 
         res.status(500).json({
             mensaje: "Error al eliminar imagen"
+        });
+
+    }
+
+}
+
+export async function cambiarEstadoComentarios(req, res) {
+
+    try {
+
+        if (!validarId(req.params.id)) {
+            return res.status(400).json({
+                mensaje: "ID de imagen inválido"
+            });
+        }
+
+        const id = Number(req.params.id);
+
+        const estado = req.body?.comentarios_cerrados;
+
+        if (
+            estado !== "true" &&
+            estado !== "false" &&
+            estado !== true &&
+            estado !== false
+        ) {
+            return res.status(400).json({
+                mensaje: "Estado de comentarios inválido"
+            });
+        }
+
+        const comentariosCerrados =
+            estado === true || estado === "true";
+
+        const imagen = await obtenerImagenPorId(id);
+
+        if (!imagen) {
+            return res.status(404).json({
+                mensaje: "Imagen no encontrada"
+            });
+        }
+
+        if (imagen.usuario_id !== req.usuario.id) {
+            return res.status(403).json({
+                mensaje: "No podés cambiar el estado de comentarios de imágenes ajenas"
+            });
+        }
+
+        const imagenActualizada =
+            await actualizarEstadoComentarios(
+                id,
+                comentariosCerrados,
+                req.usuario.id
+            );
+
+        if (!imagenActualizada) {
+            return res.status(409).json({
+                mensaje: "No se pudo actualizar el estado de los comentarios"
+            });
+        }
+
+        return res.redirect(303, "/");
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({
+            mensaje: "Error al cambiar el estado de los comentarios"
         });
 
     }
