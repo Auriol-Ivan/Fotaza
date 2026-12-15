@@ -3,12 +3,13 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-  "start": "node app.js",
-  "dev": "node app.js"
+    "start": "node app.js",
+    "dev": "node app.js"
   },
   "dependencies": {
+    "bcrypt": "^6.0.0",
     "dotenv": "^16.0.0",
-    "express": "^4.22.2",
+    "express": "^4.22.3",
     "express-session": "^1.19.0",
     "multer": "^2.1.1",
     "pg": "^8.21.0",

@@ -15,6 +15,11 @@ import {
 } from "../models/etiquetasModel.js";
 import fs from "fs";
 
+function validarId(id) {
+    return Number.isSafeInteger(Number(id))
+        && Number(id) > 0;
+}
+
 export async function listarPublicaciones(req, res) {
     try {
         const publicaciones = await obtenerPublicaciones();
@@ -40,7 +45,7 @@ export async function registrarPublicacion(req, res) {
         }
 
         const publicacion = {
-            usuario_id: req.session.usuarioId,
+            usuario_id: req.usuario.id,
             titulo: req.body.titulo,
             descripcion: req.body.descripcion
         };
@@ -61,11 +66,20 @@ export async function registrarPublicacion(req, res) {
             `data:${req.file.mimetype};base64,` +
             imagenBuffer.toString("base64");
 
-        await crearImagen({
-            publicacion_id: nuevaPublicacion.id,
-            imagen_base64: imagenBase64,
-            orden: 1
-        });
+        const nuevaImagen = await crearImagen(
+            {
+                publicacion_id: nuevaPublicacion.id,
+                imagen_base64: imagenBase64,
+                orden: 1
+            },
+            req.usuario.id
+        );
+
+        if (!nuevaImagen) {
+            throw new Error(
+                "No se pudo asociar la imagen a la publicación"
+            );
+        }
 
         for (const nombreEtiqueta of etiquetas || []) {
 
@@ -85,7 +99,8 @@ export async function registrarPublicacion(req, res) {
 
             await agregarEtiquetaAPublicacion(
                 nuevaPublicacion.id,
-                etiqueta.id
+                etiqueta.id,
+                req.usuario.id
             );
 
         }
@@ -136,49 +151,118 @@ export async function modificarPublicacion(req, res) {
 
     try {
 
-        const PublicacionActualizada =
-            await actualizarPublicacion(
-                req.params.id,
-                req.body
-            );
+        const id = Number(req.params.id);
 
-        if (!PublicacionActualizada) {
-
-            return res.status(404).json({
-                mensaje: "Publicacion no encontrado"
+        if (!validarId(id)) {
+            return res.status(400).json({
+                mensaje: "ID de publicación inválido"
             });
-
         }
 
-        res.json(PublicacionActualizada);
+        const publicacion =
+            await obtenerPublicacionPorId(id);
+
+        if (!publicacion) {
+            return res.status(404).json({
+                mensaje: "Publicación no encontrada"
+            });
+        }
+
+        if (publicacion.usuario_id !== req.usuario.id) {
+            return res.status(403).json({
+                mensaje: "No podés modificar publicaciones ajenas"
+            });
+        }
+
+        const { titulo, descripcion } = req.body;
+
+        if (typeof titulo !== "string" || !titulo.trim()) {
+            return res.status(400).json({
+                mensaje: "El título es obligatorio"
+            });
+        }
+
+        if (
+            descripcion !== undefined &&
+            descripcion !== null &&
+            typeof descripcion !== "string"
+        ) {
+            return res.status(400).json({
+                mensaje: "La descripción debe ser un texto"
+            });
+        }
+
+        const publicacionActualizada =
+            await actualizarPublicacion(
+                id,
+                {
+                    titulo: titulo.trim(),
+                    descripcion: descripcion?.trim() || null
+                },
+                req.usuario.id
+            );
+
+        if (!publicacionActualizada) {
+            return res.status(404).json({
+                mensaje: "Publicación no encontrada"
+            });
+        }
+
+        res.json(publicacionActualizada);
 
     } catch (error) {
 
         console.error(error);
 
         res.status(500).json({
-            mensaje: "Error al actualizar Publicacion"
+            mensaje: "Error al actualizar publicación"
         });
 
     }
 
-} export async function darDeBajaPublicacion(req, res) {
+}
+
+export async function darDeBajaPublicacion(req, res) {
 
     try {
 
-        const PublicacionEliminada =
-            await eliminarPublicacion(req.params.id);
+        const id = Number(req.params.id);
 
-        if (!PublicacionEliminada) {
-
-            return res.status(404).json({
-                mensaje: "Publicacion no encontrada"
+        if (!validarId(id)) {
+            return res.status(400).json({
+                mensaje: "ID de publicación inválido"
             });
+        }
 
+        const publicacion =
+            await obtenerPublicacionPorId(id);
+
+        if (!publicacion) {
+            return res.status(404).json({
+                mensaje: "Publicación no encontrada"
+            });
+        }
+
+        if (publicacion.usuario_id !== req.usuario.id) {
+            return res.status(403).json({
+                mensaje: "No podés eliminar publicaciones ajenas"
+            });
+        }
+
+        const publicacionEliminada =
+            await eliminarPublicacion(
+                id,
+                req.usuario.id
+            );
+
+        if (!publicacionEliminada) {
+            return res.status(404).json({
+                mensaje: "Publicación no encontrada"
+            });
         }
 
         res.json({
-            mensaje: "Publicacion dada de baja correctamente"
+            mensaje: "Publicación dada de baja correctamente"
         });
 
     } catch (error) {
@@ -186,7 +270,7 @@ export async function modificarPublicacion(req, res) {
         console.error(error);
 
         res.status(500).json({
-            mensaje: "Error al eliminar Publicacion"
+            mensaje: "Error al eliminar publicación"
         });
 
     }

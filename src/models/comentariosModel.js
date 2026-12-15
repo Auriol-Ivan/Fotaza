@@ -1,24 +1,34 @@
 import pool from "../config/db.js";
 
 export async function obtenerComentarios() {
+
     const resultado = await pool.query(
-        "SELECT * FROM comentarios WHERE fecha_baja IS NULL"
+        `SELECT c.*
+         FROM comentarios c
+         INNER JOIN publicaciones p
+            ON c.publicacion_id = p.id
+         WHERE c.fecha_baja IS NULL
+         AND p.fecha_baja IS NULL`
     );
 
     return resultado.rows;
 }
 
-export async function crearComentario(comentario) {
+export async function crearComentario(comentario, usuarioId) {
 
     const resultado = await pool.query(
         `INSERT INTO comentarios
-        (publicacion_id, usuario_id, comentario)
-        VALUES ($1, $2, $3)
-        RETURNING *`,
+            (publicacion_id, usuario_id, comentario)
+         SELECT
+            p.id, $2, $3
+         FROM publicaciones p
+         WHERE p.id = $1
+         AND p.fecha_baja IS NULL
+         RETURNING *`,
         [
             comentario.publicacion_id,
-            comentario.usuario_id,
-            comentario.comentario,
+            usuarioId,
+            comentario.comentario
         ]
     );
 
@@ -28,41 +38,57 @@ export async function crearComentario(comentario) {
 export async function obtenerComentarioPorId(id) {
 
     const resultado = await pool.query(
-        `SELECT *
-         FROM comentarios
-         WHERE id = $1
-         AND fecha_baja IS NULL`,
+        `SELECT c.*
+         FROM comentarios c
+         INNER JOIN publicaciones p
+            ON c.publicacion_id = p.id
+         WHERE c.id = $1
+         AND c.fecha_baja IS NULL
+         AND p.fecha_baja IS NULL`,
         [id]
     );
 
     return resultado.rows[0];
 }
 
-export async function actualizarComentario(id, comentario) {
+export async function actualizarComentario(id, comentario, usuarioId) {
 
     const resultado = await pool.query(
-        `UPDATE comentarios
+        `UPDATE comentarios c
          SET comentario = $1
-         WHERE id = $2
-         RETURNING *`,
+         FROM publicaciones p
+         WHERE c.id = $2
+         AND c.usuario_id = $3
+         AND c.publicacion_id = p.id
+         AND c.fecha_baja IS NULL
+         AND p.fecha_baja IS NULL
+         RETURNING c.*`,
         [
             comentario.comentario,
-            id
+            id,
+            usuarioId
         ]
     );
 
     return resultado.rows[0];
 }
 
-export async function eliminarComentario(id) {
+export async function eliminarComentario(id, usuarioId) {
 
     const resultado = await pool.query(
-        `UPDATE comentarios
+        `UPDATE comentarios c
          SET fecha_baja = CURRENT_TIMESTAMP
-         WHERE id = $1
-         AND fecha_baja IS NULL
-         RETURNING *`,
-        [id]
+         FROM publicaciones p
+         WHERE c.id = $1
+         AND c.usuario_id = $2
+         AND c.publicacion_id = p.id
+         AND c.fecha_baja IS NULL
+         AND p.fecha_baja IS NULL
+         RETURNING c.*`,
+        [
+            id,
+            usuarioId
+        ]
     );
 
     return resultado.rows[0];
@@ -77,10 +103,13 @@ export async function obtenerComentariosPorPublicacion(
             c.*,
             u.nombre
          FROM comentarios c
-         JOIN usuarios u
+         INNER JOIN usuarios u
             ON c.usuario_id = u.id
+         INNER JOIN publicaciones p
+            ON c.publicacion_id = p.id
          WHERE c.publicacion_id = $1
          AND c.fecha_baja IS NULL
+         AND p.fecha_baja IS NULL
          ORDER BY c.fecha`,
         [publicacionId]
     );

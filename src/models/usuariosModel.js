@@ -1,8 +1,25 @@
 import pool from "../config/db.js";
+import bcrypt from "bcrypt";
+
+const SALT_ROUNDS = 12;
+
+const camposUsuario = `
+    id,
+    nombre,
+    email,
+    foto_perfil,
+    biografia,
+    fecha_registro,
+    fecha_baja,
+    rol_id
+`;
 
 export async function obtenerUsuarios() {
+
     const resultado = await pool.query(
-        "SELECT * FROM usuarios WHERE fecha_baja IS NULL"
+        `SELECT ${camposUsuario}
+         FROM usuarios
+         WHERE fecha_baja IS NULL`
     );
 
     return resultado.rows;
@@ -10,15 +27,20 @@ export async function obtenerUsuarios() {
 
 export async function crearUsuario(usuario) {
 
+    const passwordHash = await bcrypt.hash(
+        usuario.password,
+        SALT_ROUNDS
+    );
+
     const resultado = await pool.query(
         `INSERT INTO usuarios
         (nombre, email, password, foto_perfil, biografia, rol_id)
         VALUES ($1, $2, $3, $4, $5, $6)
-        RETURNING *`,
+        RETURNING ${camposUsuario}`,
         [
             usuario.nombre,
             usuario.email,
-            usuario.password,
+            passwordHash,
             usuario.foto_perfil,
             usuario.biografia,
             usuario.rol_id
@@ -31,7 +53,7 @@ export async function crearUsuario(usuario) {
 export async function obtenerUsuarioPorId(id) {
 
     const resultado = await pool.query(
-        `SELECT *
+        `SELECT ${camposUsuario}
          FROM usuarios
          WHERE id = $1
          AND fecha_baja IS NULL`,
@@ -43,20 +65,30 @@ export async function obtenerUsuarioPorId(id) {
 
 export async function actualizarUsuario(id, usuario) {
 
+    let passwordHash = null;
+
+    if (usuario.password) {
+        passwordHash = await bcrypt.hash(
+            usuario.password,
+            SALT_ROUNDS
+        );
+    }
+
     const resultado = await pool.query(
         `UPDATE usuarios
          SET nombre = $1,
              email = $2,
-             password = $3,
+             password = COALESCE($3, password),
              foto_perfil = $4,
              biografia = $5,
              rol_id = $6
          WHERE id = $7
-         RETURNING *`,
+         AND fecha_baja IS NULL
+         RETURNING ${camposUsuario}`,
         [
             usuario.nombre,
             usuario.email,
-            usuario.password,
+            passwordHash,
             usuario.foto_perfil,
             usuario.biografia,
             usuario.rol_id,
@@ -74,7 +106,7 @@ export async function eliminarUsuario(id) {
          SET fecha_baja = CURRENT_TIMESTAMP
          WHERE id = $1
          AND fecha_baja IS NULL
-         RETURNING *`,
+         RETURNING ${camposUsuario}`,
         [id]
     );
 
@@ -84,7 +116,7 @@ export async function eliminarUsuario(id) {
 export async function obtenerUsuarioPorEmail(email) {
 
     const resultado = await pool.query(
-        `SELECT *
+        `SELECT ${camposUsuario}, password
          FROM usuarios
          WHERE email = $1
          AND fecha_baja IS NULL`,

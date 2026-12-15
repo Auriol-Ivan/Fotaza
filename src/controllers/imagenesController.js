@@ -3,28 +3,117 @@ import {
     obtenerImagenPorId,
     crearImagen,
     actualizarImagen,
-    eliminarImagen,
+    eliminarImagen
 } from "../models/imagenesModel.js";
 
+import {
+    obtenerPublicacionPorId
+} from "../models/publicacionesModel.js";
+
+function validarId(id) {
+    return (
+        typeof id === "number" ||
+        typeof id === "string"
+    ) &&
+        Number.isInteger(Number(id)) &&
+        Number(id) > 0 &&
+        Number(id) <= 2147483647;
+}
+
+function validarDatosImagen(imagen) {
+
+    if (
+        typeof imagen.imagen_base64 !== "string" ||
+        !imagen.imagen_base64.trim()
+    ) {
+        return "La imagen es obligatoria";
+    }
+
+    if (!validarId(imagen.orden)) {
+        return "El orden debe ser un número entero positivo";
+    }
+
+    return null;
+}
+
 export async function listarImagenes(req, res) {
+
     try {
+
         const imagenes = await obtenerImagenes();
 
         res.json(imagenes);
+
     } catch (error) {
+
         console.error(error);
 
         res.status(500).json({
-            mensaje: "Error al obtener imagenes"
+            mensaje: "Error al obtener imágenes"
         });
+
     }
+
 }
 
 export async function registrarImagen(req, res) {
 
     try {
 
-        const nuevaImagen = await crearImagen(req.body);
+        const {
+            publicacion_id,
+            imagen_base64,
+            orden
+        } = req.body;
+
+        if (!validarId(publicacion_id)) {
+            return res.status(400).json({
+                mensaje: "ID de publicación inválido"
+            });
+        }
+
+        const publicacion =
+            await obtenerPublicacionPorId(
+                Number(publicacion_id)
+            );
+
+        if (!publicacion) {
+            return res.status(404).json({
+                mensaje: "Publicación no encontrada"
+            });
+        }
+
+        if (publicacion.usuario_id !== req.usuario.id) {
+            return res.status(403).json({
+                mensaje: "No podés agregar imágenes a publicaciones ajenas"
+            });
+        }
+
+        const errorValidacion = validarDatosImagen({
+            imagen_base64,
+            orden
+        });
+
+        if (errorValidacion) {
+            return res.status(400).json({
+                mensaje: errorValidacion
+            });
+        }
+
+        const nuevaImagen = await crearImagen(
+            {
+                publicacion_id: Number(publicacion_id),
+                imagen_base64,
+                orden: Number(orden)
+            },
+            req.usuario.id
+        );
+
+        if (!nuevaImagen) {
+            return res.status(404).json({
+                mensaje: "Publicación no encontrada"
+            });
+        }
 
         res.status(201).json(nuevaImagen);
 
@@ -33,7 +122,7 @@ export async function registrarImagen(req, res) {
         console.error(error);
 
         res.status(500).json({
-            mensaje: "Error al crear Imagen"
+            mensaje: "Error al crear imagen"
         });
 
     }
@@ -44,24 +133,30 @@ export async function obtenerImagen(req, res) {
 
     try {
 
-        const Imagen = await obtenerImagenPorId(
-            req.params.id
-        );
-
-        if (!Imagen) {
-            return res.status(404).json({
-                mensaje: "Imagen no encontrado"
+        if (!validarId(req.params.id)) {
+            return res.status(400).json({
+                mensaje: "ID de imagen inválido"
             });
         }
 
-        res.json(Imagen);
+        const imagen = await obtenerImagenPorId(
+            Number(req.params.id)
+        );
+
+        if (!imagen) {
+            return res.status(404).json({
+                mensaje: "Imagen no encontrada"
+            });
+        }
+
+        res.json(imagen);
 
     } catch (error) {
 
         console.error(error);
 
         res.status(500).json({
-            mensaje: "Error al obtener Imagen"
+            mensaje: "Error al obtener imagen"
         });
 
     }
@@ -72,45 +167,107 @@ export async function modificarImagen(req, res) {
 
     try {
 
-        const ImagenActualizada =
-            await actualizarImagen(
-                req.params.id,
-                req.body
-            );
-
-        if (!ImagenActualizada) {
-
-            return res.status(404).json({
-                mensaje: "Imagen no encontrado"
+        if (!validarId(req.params.id)) {
+            return res.status(400).json({
+                mensaje: "ID de imagen inválido"
             });
-
         }
 
-        res.json(ImagenActualizada);
+        const id = Number(req.params.id);
+
+        const imagen = await obtenerImagenPorId(id);
+
+        if (!imagen) {
+            return res.status(404).json({
+                mensaje: "Imagen no encontrada"
+            });
+        }
+
+        if (imagen.usuario_id !== req.usuario.id) {
+            return res.status(403).json({
+                mensaje: "No podés modificar imágenes ajenas"
+            });
+        }
+
+        const { imagen_base64, orden } = req.body;
+
+        const errorValidacion = validarDatosImagen({
+            imagen_base64,
+            orden
+        });
+
+        if (errorValidacion) {
+            return res.status(400).json({
+                mensaje: errorValidacion
+            });
+        }
+
+        const imagenActualizada =
+            await actualizarImagen(
+                id,
+                {
+                    imagen_base64,
+                    orden: Number(orden)
+                },
+                req.usuario.id
+            );
+
+        if (!imagenActualizada) {
+            return res.status(404).json({
+                mensaje: "Imagen no encontrada"
+            });
+        }
+
+        res.json(imagenActualizada);
 
     } catch (error) {
 
         console.error(error);
 
         res.status(500).json({
-            mensaje: "Error al actualizar Imagen"
+            mensaje: "Error al actualizar imagen"
         });
 
     }
 
-} export async function darDeBajaImagen(req, res) {
+}
+
+export async function darDeBajaImagen(req, res) {
 
     try {
 
-        const ImagenEliminada =
-            await eliminarImagen(req.params.id);
+        if (!validarId(req.params.id)) {
+            return res.status(400).json({
+                mensaje: "ID de imagen inválido"
+            });
+        }
 
-        if (!ImagenEliminada) {
+        const id = Number(req.params.id);
 
+        const imagen = await obtenerImagenPorId(id);
+
+        if (!imagen) {
             return res.status(404).json({
                 mensaje: "Imagen no encontrada"
             });
+        }
 
+        if (imagen.usuario_id !== req.usuario.id) {
+            return res.status(403).json({
+                mensaje: "No podés eliminar imágenes ajenas"
+            });
+        }
+
+        const imagenEliminada =
+            await eliminarImagen(
+                id,
+                req.usuario.id
+            );
+
+        if (!imagenEliminada) {
+            return res.status(404).json({
+                mensaje: "Imagen no encontrada"
+            });
         }
 
         res.json({
@@ -122,7 +279,7 @@ export async function modificarImagen(req, res) {
         console.error(error);
 
         res.status(500).json({
-            mensaje: "Error al eliminar Imagen"
+            mensaje: "Error al eliminar imagen"
         });
 
     }

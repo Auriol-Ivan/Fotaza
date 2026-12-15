@@ -3,53 +3,114 @@ import {
     obtenerValoracionPorId,
     crearValoracion,
     actualizarValoracion,
-    eliminarValoracion,
-    obtenerValoracionPorUsuarioEImagen,
+    eliminarValoracion
 } from "../models/valoracionesModel.js";
 
+import {
+    obtenerImagenPorId
+} from "../models/imagenesModel.js";
+
+
+function validarId(id) {
+
+    return (
+        (typeof id === "number" || typeof id === "string") &&
+        Number.isInteger(Number(id)) &&
+        Number(id) > 0 &&
+        Number(id) <= 2147483647
+    );
+
+}
+
+
+function validarPuntuacion(puntuacion) {
+
+    return (
+        (typeof puntuacion === "number" ||
+         typeof puntuacion === "string") &&
+        Number.isInteger(Number(puntuacion)) &&
+        Number(puntuacion) >= 1 &&
+        Number(puntuacion) <= 5
+    );
+
+}
+
+
 export async function listarValoraciones(req, res) {
+
     try {
+
         const valoraciones = await obtenerValoraciones();
 
         res.json(valoraciones);
+
     } catch (error) {
+
         console.error(error);
 
         res.status(500).json({
             mensaje: "Error al obtener valoraciones"
         });
+
     }
+
 }
+
 
 export async function registrarValoracion(req, res) {
 
     try {
 
-        const valoracionExistente =
-            await obtenerValoracionPorUsuarioEImagen(
-                req.session.usuarioId,
-                req.body.imagen_id
-            );
+        const { imagen_id, puntuacion } = req.body ?? {};
 
-        if (valoracionExistente) {
+        if (!validarId(imagen_id)) {
 
-            await actualizarValoracion(
-                valoracionExistente.id,
-                {
-                    puntuacion:
-                        req.body.puntuacion
-                }
-            );
+            return res.status(400).json({
+                mensaje: "ID de imagen inválido"
+            });
 
-        } else {
+        }
 
-            await crearValoracion({
-                usuario_id:
-                    req.session.usuarioId,
-                imagen_id:
-                    req.body.imagen_id,
-                puntuacion:
-                    req.body.puntuacion
+        if (!validarPuntuacion(puntuacion)) {
+
+            return res.status(400).json({
+                mensaje: "La puntuación debe ser un número entero entre 1 y 5"
+            });
+
+        }
+
+        const imagen = await obtenerImagenPorId(
+            Number(imagen_id)
+        );
+
+        if (!imagen) {
+
+            return res.status(404).json({
+                mensaje: "Imagen no encontrada"
+            });
+
+        }
+
+        if (imagen.usuario_id === req.usuario.id) {
+
+            return res.status(403).json({
+                mensaje: "No podés valorar imágenes propias"
+            });
+
+        }
+
+        const valoracion = await crearValoracion(
+            {
+                imagen_id: Number(imagen_id),
+                puntuacion: Number(puntuacion)
+            },
+            req.usuario.id
+        );
+
+        if (!valoracion) {
+
+            return res.status(404).json({
+                mensaje: "No se pudo registrar la valoración"
             });
 
         }
@@ -61,26 +122,36 @@ export async function registrarValoracion(req, res) {
         console.error(error);
 
         res.status(500).json({
-            mensaje:
-                "Error al crear Valoracion"
+            mensaje: "Error al registrar valoración"
         });
 
     }
 
 }
 
+
 export async function obtenerValoracion(req, res) {
 
     try {
 
+        if (!validarId(req.params.id)) {
+
+            return res.status(400).json({
+                mensaje: "ID de valoración inválido"
+            });
+
+        }
+
         const valoracion = await obtenerValoracionPorId(
-            req.params.id
+            Number(req.params.id)
         );
 
         if (!valoracion) {
+
             return res.status(404).json({
-                mensaje: "Valoracion no encontrado"
+                mensaje: "Valoración no encontrada"
             });
+
         }
 
         res.json(valoracion);
@@ -90,60 +161,154 @@ export async function obtenerValoracion(req, res) {
         console.error(error);
 
         res.status(500).json({
-            mensaje: "Error al obtener Valoracion"
+            mensaje: "Error al obtener valoración"
         });
 
     }
 
 }
 
+
 export async function modificarValoracion(req, res) {
 
     try {
 
-        const ValoracionActualizada =
-            await actualizarValoracion(
-                req.params.id,
-                req.body
-            );
+        if (!validarId(req.params.id)) {
 
-        if (!ValoracionActualizada) {
-
-            return res.status(404).json({
-                mensaje: "Valoracion no encontrado"
+            return res.status(400).json({
+                mensaje: "ID de valoración inválido"
             });
 
         }
 
-        res.json(ValoracionActualizada);
+        const id = Number(req.params.id);
+
+        const valoracion = await obtenerValoracionPorId(id);
+
+        if (!valoracion) {
+
+            return res.status(404).json({
+                mensaje: "Valoración no encontrada"
+            });
+
+        }
+
+        if (valoracion.usuario_id !== req.usuario.id) {
+
+            return res.status(403).json({
+                mensaje: "No podés modificar valoraciones ajenas"
+            });
+
+        }
+
+        const imagen = await obtenerImagenPorId(
+            valoracion.imagen_id
+        );
+
+        if (!imagen) {
+
+            return res.status(404).json({
+                mensaje: "Imagen no encontrada"
+            });
+
+        }
+
+        if (imagen.usuario_id === req.usuario.id) {
+
+            return res.status(403).json({
+                mensaje: "No podés valorar imágenes propias"
+            });
+
+        }
+
+        const puntuacion = req.body?.puntuacion;
+
+        if (!validarPuntuacion(puntuacion)) {
+
+            return res.status(400).json({
+                mensaje: "La puntuación debe ser un número entero entre 1 y 5"
+            });
+
+        }
+
+        const valoracionActualizada = await actualizarValoracion(
+            id,
+            {
+                puntuacion: Number(puntuacion)
+            },
+            req.usuario.id
+        );
+
+        if (!valoracionActualizada) {
+
+            return res.status(404).json({
+                mensaje: "Valoración no encontrada"
+            });
+
+        }
+
+        res.json(valoracionActualizada);
 
     } catch (error) {
 
         console.error(error);
 
         res.status(500).json({
-            mensaje: "Error al actualizar Valoracion"
+            mensaje: "Error al actualizar valoración"
         });
 
     }
 
-} export async function borrarValoracion(req, res) {
+}
+
+
+export async function borrarValoracion(req, res) {
 
     try {
 
-        const ValoracionEliminada =
-            await eliminarValoracion(req.params.id);
+        if (!validarId(req.params.id)) {
 
-        if (!ValoracionEliminada) {
+            return res.status(400).json({
+                mensaje: "ID de valoración inválido"
+            });
+
+        }
+
+        const id = Number(req.params.id);
+
+        const valoracion = await obtenerValoracionPorId(id);
+
+        if (!valoracion) {
 
             return res.status(404).json({
-                mensaje: "Valoracion no encontrada"
+                mensaje: "Valoración no encontrada"
+            });
+
+        }
+
+        if (valoracion.usuario_id !== req.usuario.id) {
+
+            return res.status(403).json({
+                mensaje: "No podés eliminar valoraciones ajenas"
+            });
+
+        }
+
+        const valoracionEliminada = await eliminarValoracion(
+            id,
+            req.usuario.id
+        );
+
+        if (!valoracionEliminada) {
+
+            return res.status(404).json({
+                mensaje: "Valoración no encontrada"
             });
 
         }
 
         res.json({
-            mensaje: "mensaje: Valoracion eliminada correctamente"
+            mensaje: "Valoración eliminada correctamente"
         });
 
     } catch (error) {
@@ -151,7 +316,7 @@ export async function modificarValoracion(req, res) {
         console.error(error);
 
         res.status(500).json({
-            mensaje: "Error al eliminar Valoracion"
+            mensaje: "Error al eliminar valoración"
         });
 
     }

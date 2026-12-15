@@ -62,34 +62,44 @@ export async function obtenerPublicacionPorId(id) {
     return resultado.rows[0];
 }
 
-export async function actualizarPublicacion(id, publicacion) {
+export async function actualizarPublicacion(
+    id,
+    publicacion,
+    usuarioId
+) {
 
     const resultado = await pool.query(
         `UPDATE publicaciones
          SET titulo = $1,
              descripcion = $2
          WHERE id = $3
+         AND usuario_id = $4
          AND fecha_baja IS NULL
          RETURNING *`,
         [
             publicacion.titulo,
             publicacion.descripcion,
-            id
+            id,
+            usuarioId
         ]
     );
 
     return resultado.rows[0];
 }
 
-export async function eliminarPublicacion(id) {
+export async function eliminarPublicacion(id, usuarioId) {
 
     const resultado = await pool.query(
         `UPDATE publicaciones
          SET fecha_baja = CURRENT_TIMESTAMP
          WHERE id = $1
+         AND usuario_id = $2
          AND fecha_baja IS NULL
          RETURNING *`,
-        [id]
+        [
+            id,
+            usuarioId
+        ]
     );
 
     return resultado.rows[0];

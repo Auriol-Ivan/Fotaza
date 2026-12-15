@@ -1,37 +1,117 @@
+
 import {
     seguirUsuario,
     obtenerSeguidores,
     obtenerSeguidos,
-    dejarDeSeguir
+    dejarDeSeguir,
+    existeSeguimiento
 } from "../models/seguidoresModel.js";
+
+import {
+    obtenerUsuarioPorId
+} from "../models/usuariosModel.js";
+
+function validarId(id) {
+
+    return (
+        (typeof id === "number" || typeof id === "string") &&
+        Number.isInteger(Number(id)) &&
+        Number(id) > 0 &&
+        Number(id) <= 2147483647
+    );
+
+}
 
 export async function seguir(req, res) {
 
     try {
 
-        const seguidor_id =
-            req.session.usuarioId;
+        const seguidor_id = req.usuario.id;
 
-        const seguido_id =
-            req.body.seguido_id;
+        const { seguido_id, accion } = req.body ?? {};
 
-        if (seguidor_id === Number(seguido_id)) {
-            return res.redirect("/");
+        if (!validarId(seguido_id)) {
+
+            return res.status(400).json({
+                mensaje: "ID de usuario inválido"
+            });
+
         }
 
-        if (req.body.accion === "dejar") {
+        const seguidoId = Number(seguido_id);
 
-            await dejarDeSeguir(
+        if (
+            accion !== undefined &&
+            accion !== "seguir" &&
+            accion !== "dejar"
+        ) {
+
+            return res.status(400).json({
+                mensaje: "Acción inválida"
+            });
+
+        }
+
+        if (seguidor_id === seguidoId) {
+
+            return res.status(400).json({
+                mensaje: "No podés seguirte a vos mismo"
+            });
+
+        }
+
+        if (accion === "dejar") {
+
+            const resultado = await dejarDeSeguir(
                 seguidor_id,
-                seguido_id
+                seguidoId
             );
 
-        } else {
+            if (!resultado) {
 
-            await seguirUsuario(
+                return res.status(404).json({
+                    mensaje: "Seguimiento no encontrado"
+                });
+
+            }
+
+            return res.redirect("/");
+
+        }
+
+        const usuarioSeguido = await obtenerUsuarioPorId(
+            seguidoId
+        );
+
+        if (!usuarioSeguido) {
+
+            return res.status(404).json({
+                mensaje: "Usuario no encontrado"
+            });
+
+        }
+
+        const resultado = await seguirUsuario(
+            seguidor_id,
+            seguidoId
+        );
+
+        if (!resultado) {
+
+            const seguimiento = await existeSeguimiento(
                 seguidor_id,
-                seguido_id
+                seguidoId
             );
+
+            if (seguimiento) {
+
+                return res.redirect("/");
+
+            }
+
+            return res.status(404).json({
+                mensaje: "No se pudo registrar el seguimiento"
+            });
 
         }
 
@@ -42,7 +122,7 @@ export async function seguir(req, res) {
         console.error(error);
 
         res.status(500).json({
-            mensaje: "Error al seguir usuario"
+            mensaje: "Error al procesar seguimiento"
         });
 
     }
@@ -53,9 +133,27 @@ export async function listarSeguidores(req, res) {
 
     try {
 
-        const seguidores = await obtenerSeguidores(
-            req.params.id
-        );
+        const id = req.params.id;
+
+        if (!validarId(id)) {
+
+            return res.status(400).json({
+                mensaje: "ID de usuario inválido"
+            });
+
+        }
+
+        const usuario = await obtenerUsuarioPorId(id);
+
+        if (!usuario) {
+
+            return res.status(404).json({
+                mensaje: "Usuario no encontrado"
+            });
+
+        }
+
+        const seguidores = await obtenerSeguidores(id);
 
         res.json(seguidores);
 
@@ -75,9 +173,27 @@ export async function listarSeguidos(req, res) {
 
     try {
 
-        const seguidos = await obtenerSeguidos(
-            req.params.id
-        );
+        const id = req.params.id;
+
+        if (!validarId(id)) {
+
+            return res.status(400).json({
+                mensaje: "ID de usuario inválido"
+            });
+
+        }
+
+        const usuario = await obtenerUsuarioPorId(id);
+
+        if (!usuario) {
+
+            return res.status(404).json({
+                mensaje: "Usuario no encontrado"
+            });
+
+        }
+
+        const seguidos = await obtenerSeguidos(id);
 
         res.json(seguidos);
 
@@ -97,11 +213,21 @@ export async function dejarDeSeguirUsuario(req, res) {
 
     try {
 
-        const { seguidor_id, seguido_id } = req.body;
+        const seguidor_id = req.usuario.id;
+
+        const { seguido_id } = req.body ?? {};
+
+        if (!validarId(seguido_id)) {
+
+            return res.status(400).json({
+                mensaje: "ID de usuario inválido"
+            });
+
+        }
 
         const resultado = await dejarDeSeguir(
             seguidor_id,
-            seguido_id
+            Number(seguido_id)
         );
 
         if (!resultado) {

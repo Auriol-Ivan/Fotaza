@@ -1,4 +1,5 @@
 import { Router } from "express";
+import multer from "multer";
 
 import {
     listarPublicaciones,
@@ -9,18 +10,24 @@ import {
     buscarPublicaciones,
     mostrarFormularioPublicacion,
 } from "../controllers/publicacionesController.js";
-import multer from "multer";
+
+import {
+    requiereAutenticacion
+} from "../middlewares/authMiddleware.js";
 
 const upload = multer({
     dest: "uploads/"
 });
+
 const router = Router();
+
+router.use(requiereAutenticacion);
 
 router.get("/", listarPublicaciones);
 
-router.post( "/", upload.single("imagen"), registrarPublicacion);
+router.post("/", upload.single("imagen"), registrarPublicacion);
 
-router.get( "/buscar/:etiqueta", buscarPublicaciones);
+router.get("/buscar/:etiqueta", buscarPublicaciones);
 
 router.get("/nueva", mostrarFormularioPublicacion);
 

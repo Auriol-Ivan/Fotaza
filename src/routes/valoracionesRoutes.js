@@ -8,7 +8,13 @@ import {
     borrarValoracion,
 } from "../controllers/valoracionesController.js";
 
+import {
+    requiereAutenticacion
+} from "../middlewares/authMiddleware.js";
+
 const router = Router();
+
+router.use(requiereAutenticacion);
 
 router.get("/", listarValoraciones);
 

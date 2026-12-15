@@ -8,7 +8,13 @@ import {
     darDeBajaComentario,
 } from "../controllers/comentariosController.js";
 
+import {
+    requiereAutenticacion
+} from "../middlewares/authMiddleware.js";
+
 const router = Router();
+
+router.use(requiereAutenticacion);
 
 router.get("/", listarComentarios);
 
