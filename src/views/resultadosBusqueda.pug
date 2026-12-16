@@ -60,7 +60,13 @@ html
 
                     p Licencia: Sin copyright
 
-                p Valoración promedio: #{imagen.promedio_valoracion}/5
+                    if imagen.cantidad_valoraciones > 0
+                        p Valoración promedio: #{imagen.promedio_valoracion}/5 (#{imagen.cantidad_valoraciones} valoraciones)
+                    else
+                        p Sin valoraciones todavía
+
+                    if autenticado && imagen.valoracion_propia != null
+                        p Tu valoración: #{imagen.valoracion_propia}/5
 
                 br
                 br

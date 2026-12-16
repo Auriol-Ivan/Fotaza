@@ -12,7 +12,7 @@ import valoracionesRoutes from "./src/routes/valoracionesRoutes.js";
 import etiquetasRoutes from "./src/routes/etiquetasRoutes.js";
 import denunciasComentariosRoutes from "./src/routes/denunciasComentariosRoutes.js";
 import { rateLimit } from "express-rate-limit";
-import { obtenerPublicaciones, buscarPorEtiqueta } from "./src/models/publicacionesModel.js";
+import { obtenerPublicaciones, buscarPorEtiqueta, ordenarPublicacionesInicio } from "./src/models/publicacionesModel.js";
 import { obtenerUsuarioPorEmail, obtenerUsuarioPorId } from "./src/models/usuariosModel.js";
 import { obtenerComentariosPorImagen } from "./src/models/comentariosModel.js";
 import { existeSeguimiento } from "./src/models/seguidoresModel.js";
@@ -121,8 +121,11 @@ app.get("/", validarSesionWeb, async (req, res) => {
             ? await obtenerMotivosDenuncia()
             : [];
 
-        const publicaciones = await obtenerPublicaciones(
-            !autenticado
+        const publicaciones = ordenarPublicacionesInicio(
+            await obtenerPublicaciones(
+                !autenticado,
+                req.usuario?.id ?? null
+            )
         );
 
         for (const publicacion of publicaciones) {
@@ -224,11 +227,11 @@ app.get("/buscar", validarSesionWeb, async (req, res) => {
         const etiquetaNormalizada =
             etiqueta.trim().toLowerCase();
 
-        const publicaciones =
-            await buscarPorEtiqueta(
-                etiquetaNormalizada,
-                !autenticado
-            );
+        const publicaciones = await buscarPorEtiqueta(
+            etiquetaNormalizada,
+            !autenticado,
+            req.usuario?.id ?? null
+        );
 
         res.render("resultadosBusqueda", {
             publicaciones,

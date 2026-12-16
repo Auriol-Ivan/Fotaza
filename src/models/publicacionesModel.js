@@ -30,7 +30,9 @@ async function agruparPublicaciones(filas) {
                 copyright: fila.copyright,
                 marca_agua: fila.marca_agua,
                 comentarios_cerrados: fila.comentarios_cerrados,
-                promedio_valoracion: fila.promedio_valoracion
+                promedio_valoracion: fila.promedio_valoracion,
+                cantidad_valoraciones: fila.cantidad_valoraciones,
+                valoracion_propia: fila.valoracion_propia
             });
 
             publicaciones.get(fila.id).imagenes.push(imagen);
@@ -43,7 +45,8 @@ async function agruparPublicaciones(filas) {
 }
 
 export async function obtenerPublicaciones(
-    soloSinCopyright = false
+    soloSinCopyright = false,
+    usuarioId = null
 ) {
 
     const resultado = await pool.query(
@@ -59,7 +62,11 @@ export async function obtenerPublicaciones(
             COALESCE(
                 ROUND(AVG(v.puntuacion), 1),
                 0
-            ) AS promedio_valoracion
+            ) AS promedio_valoracion,
+            COUNT(v.id)::integer AS cantidad_valoraciones,
+            MAX(v.puntuacion) FILTER (
+                WHERE v.usuario_id = $2::integer
+            ) AS valoracion_propia
         FROM publicaciones p
         JOIN usuarios u
             ON p.usuario_id = u.id
@@ -86,7 +93,7 @@ export async function obtenerPublicaciones(
             p.id,
             i.orden,
             i.id`,
-        [soloSinCopyright]
+        [soloSinCopyright, usuarioId]
     );
 
     return agruparPublicaciones(resultado.rows);
@@ -559,7 +566,8 @@ export async function eliminarPublicacion(id, usuarioId) {
 
 export async function buscarPorEtiqueta(
     nombreEtiqueta,
-    soloSinCopyright = false
+    soloSinCopyright = false,
+    usuarioId = null
 ) {
 
     const resultado = await pool.query(
@@ -575,7 +583,11 @@ export async function buscarPorEtiqueta(
             COALESCE(
                 ROUND(AVG(v.puntuacion), 1),
                 0
-            ) AS promedio_valoracion
+            ) AS promedio_valoracion,
+            COUNT(v.id)::integer AS cantidad_valoraciones,
+            MAX(v.puntuacion) FILTER (
+                WHERE v.usuario_id = $3::integer
+            ) AS valoracion_propia
         FROM publicaciones p
         JOIN usuarios u
             ON p.usuario_id = u.id
@@ -610,7 +622,7 @@ export async function buscarPorEtiqueta(
             p.id,
             i.orden,
             i.id`,
-        [nombreEtiqueta, soloSinCopyright]
+        [nombreEtiqueta, soloSinCopyright, usuarioId]
     );
 
     return agruparPublicaciones(resultado.rows);
@@ -627,4 +639,91 @@ export async function obtenerPublicacionPorId(id) {
     );
 
     return resultado.rows[0];
+}
+export function ordenarPublicacionesInicio(publicaciones) {
+
+    const destacadas = [];
+    const restantes = [];
+
+    for (const publicacion of publicaciones) {
+
+        const imagenesDestacadas = publicacion.imagenes.filter(
+            imagen =>
+                Number(imagen.promedio_valoracion) >= 4 &&
+                imagen.cantidad_valoraciones >= 3
+        );
+
+        if (imagenesDestacadas.length > 0) {
+
+            const mejorImagen = imagenesDestacadas.sort(
+                (a, b) =>
+                    Number(b.promedio_valoracion) -
+                    Number(a.promedio_valoracion) ||
+                    b.cantidad_valoraciones -
+                    a.cantidad_valoraciones
+            )[0];
+
+            destacadas.push({
+                publicacion,
+                promedio: Number(mejorImagen.promedio_valoracion),
+                cantidad: mejorImagen.cantidad_valoraciones
+            });
+
+        } else {
+
+            restantes.push(publicacion);
+
+        }
+    }
+
+    destacadas.sort(
+        (a, b) =>
+            b.promedio - a.promedio ||
+            b.cantidad - a.cantidad ||
+            b.publicacion.id - a.publicacion.id
+    );
+
+    restantes.sort(
+        (a, b) =>
+            new Date(b.fecha_publicacion) -
+            new Date(a.fecha_publicacion) ||
+            b.id - a.id
+    );
+
+    const resultado = [];
+
+    let indiceDestacadas = 0;
+    let indiceRestantes = 0;
+
+    while (
+        indiceDestacadas < destacadas.length ||
+        indiceRestantes < restantes.length
+    ) {
+
+        for (
+            let i = 0;
+            i < 2 && indiceDestacadas < destacadas.length;
+            i++
+        ) {
+
+            resultado.push(
+                destacadas[indiceDestacadas].publicacion
+            );
+
+            indiceDestacadas++;
+
+        }
+
+        if (indiceRestantes < restantes.length) {
+
+            resultado.push(
+                restantes[indiceRestantes]
+            );
+
+            indiceRestantes++;
+
+        }
+    }
+
+    return resultado;
 }
