@@ -28,6 +28,11 @@ html
 
             |  |
             a(href="/denuncias-comentarios") Denuncias de comentarios
+
+            if rolId === 2
+                a(href="/moderacion") Panel de moderación
+                br
+                
             br
 
             a(href="/logout")
@@ -135,6 +140,42 @@ html
 
                     p Licencia: Sin copyright
 
+                if autenticado && publicacion.usuario_id !== usuarioId
+
+                    details
+
+                        summary Denunciar imagen
+
+                        form(action="/denuncias" method="POST")
+
+                            input(
+                                type="hidden"
+                                name="imagen_id"
+                                value=imagen.id
+                            )
+
+                            div
+                                label Motivo:
+
+                                select(name="motivo_id" required)
+
+                                    option(value="") Seleccioná un motivo
+
+                                    each motivo in motivosDenuncia
+                                        option(value=motivo.id)= motivo.nombre
+
+                            div
+                                label Justificación:
+
+                                textarea(
+                                    name="justificacion"
+                                    maxlength="1000"
+                                    required
+                                    rows="3"
+                                )
+
+                            button(type="submit") Enviar denuncia
+
                 p Valoración promedio: #{imagen.promedio_valoracion}/5
 
                 if autenticado
@@ -195,6 +236,7 @@ html
                                             br
 
                                             button(type="submit") Enviar denuncia
+
                                             
                                 if comentario.usuario_id === usuarioId
 

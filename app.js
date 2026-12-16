@@ -11,6 +11,7 @@ import seguidoresRoutes from "./src/routes/seguidoresRoutes.js";
 import valoracionesRoutes from "./src/routes/valoracionesRoutes.js";
 import etiquetasRoutes from "./src/routes/etiquetasRoutes.js";
 import denunciasComentariosRoutes from "./src/routes/denunciasComentariosRoutes.js";
+import denunciasRoutes from "./src/routes/denunciasRoutes.js";
 import { rateLimit } from "express-rate-limit";
 import {
     obtenerPublicaciones,
@@ -56,6 +57,7 @@ app.use(
         }
     })
 );
+app.use("/", denunciasRoutes);
 
 async function validarSesionWeb(req, res, next) {
 
@@ -183,6 +185,7 @@ app.get("/", validarSesionWeb, async (req, res) => {
             autenticado,
             usuario: req.usuario?.nombre ?? null,
             usuarioId: req.usuario?.id ?? null,
+            rolId: req.usuario?.rol_id ?? null,
             motivosDenuncia,
             soloSeguidos
         });

@@ -1,0 +1,107 @@
+doctype html
+html
+    head
+        title Revisar publicación
+
+    body
+
+        h1 Revisar publicación denunciada
+
+        p Revisor: #{usuario}
+
+        a(href="/moderacion") Volver al panel de moderación
+
+        hr
+
+        h2= publicacion.titulo
+
+        p
+            strong Autor:
+            |  
+            a(href=`/perfiles/${publicacion.usuario_id}`)= publicacion.autor
+
+        if publicacion.descripcion
+            p= publicacion.descripcion
+
+        p Denuncias pendientes: #{denuncias.length}
+
+        hr
+
+        h2 Detalle de las denuncias
+
+        - const imagenesMostradas = new Set();
+
+        each denuncia in denuncias
+
+            if !imagenesMostradas.has(denuncia.imagen_id)
+
+                - imagenesMostradas.add(denuncia.imagen_id);
+
+                hr
+
+                h3 Imagen ##{denuncia.imagen_id}
+
+                if denuncia.imagen_base64
+
+                    img(
+                        src=denuncia.imagen_base64
+                        style="max-width:400px; height:auto;"
+                    )
+
+                if denuncia.copyright
+                    p Licencia: Con copyright
+                else
+                    p Licencia: Sin copyright
+
+            div(style="border:1px solid #ccc; padding:10px; margin-bottom:10px;")
+
+                p
+                    strong Denunciante:
+                    |  #{denuncia.denunciante}
+
+                p
+                    strong Motivo:
+                    |  #{denuncia.motivo}
+
+                p
+                    strong Justificación:
+
+                blockquote= denuncia.justificacion
+
+                p Fecha: #{new Date(denuncia.fecha).toLocaleString("es-AR")}
+
+        hr
+
+        h2 Resolver publicación
+
+        form(
+            action=`/moderacion/${publicacion.id}/resolver`
+            method="POST"
+            onsubmit="return confirm('¿Confirmás que querés desestimar todas las denuncias pendientes?')"
+        )
+
+            input(
+                type="hidden"
+                name="accion"
+                value="desestimar"
+            )
+
+            button(type="submit") Desestimar denuncias
+
+        br
+
+        form(
+            action=`/moderacion/${publicacion.id}/resolver`
+            method="POST"
+            onsubmit="return confirm('¿Confirmás la baja de esta publicación? Se registrará una infracción para su autor.')"
+        )
+
+            input(
+                type="hidden"
+                name="accion"
+                value="baja"
+            )
+
+            button(type="submit" style="color:red;") Dar de baja publicación
+
+        p Recordá que al acumular tres publicaciones dadas de baja por moderación, la cuenta del autor será desactivada automáticamente.
