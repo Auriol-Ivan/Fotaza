@@ -44,19 +44,8 @@ html
 
         hr
 
-        form(action="/buscar" method="GET")
-
-            input(
-                type="text"
-                name="etiqueta"
-                placeholder="Buscar por etiqueta"
-                maxlength="50"
-                required
-            )
-
-            button(type="submit")
-                | Buscar
-
+        include formularioBusqueda.pug
+        
         hr
 
         if !publicaciones.length

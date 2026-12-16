@@ -14,9 +14,9 @@ import denunciasComentariosRoutes from "./src/routes/denunciasComentariosRoutes.
 import { rateLimit } from "express-rate-limit";
 import {
     obtenerPublicaciones,
-    buscarPorEtiqueta,
     ordenarPublicacionesInicio,
-    obtenerPublicacionesDeSeguidos
+    obtenerPublicacionesDeSeguidos,
+    buscarPublicacionesAvanzada
 } from "./src/models/publicacionesModel.js";
 import { obtenerUsuarioPorEmail, obtenerUsuarioPorId } from "./src/models/usuariosModel.js";
 import { obtenerComentariosPorImagen } from "./src/models/comentariosModel.js";
@@ -227,30 +227,132 @@ app.get("/buscar", validarSesionWeb, async (req, res) => {
 
         const autenticado = !!req.usuario;
 
-        const etiqueta = req.query.etiqueta;
+        function obtenerTexto(valor) {
 
-        if (
-            typeof etiqueta !== "string" ||
-            !etiqueta.trim() ||
-            [...etiqueta.trim()].length > 50
-        ) {
-            return res.status(400).send(
-                "Debés ingresar una etiqueta válida"
-            );
+            return typeof valor === "string"
+                ? valor.trim()
+                : "";
+
         }
 
-        const etiquetaNormalizada =
-            etiqueta.trim().toLowerCase();
+        function validarFecha(fecha) {
 
-        const publicaciones = await buscarPorEtiqueta(
-            etiquetaNormalizada,
+            if (!fecha) {
+                return true;
+            }
+
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+                return false;
+            }
+
+            const fechaConvertida = new Date(
+                `${fecha}T00:00:00Z`
+            );
+
+            return (
+                !Number.isNaN(fechaConvertida.getTime()) &&
+                fechaConvertida.toISOString().slice(0, 10) === fecha &&
+                !fecha.startsWith("0000")
+            );
+
+        }
+
+        const filtros = {
+            texto: obtenerTexto(req.query.texto),
+            etiqueta: obtenerTexto(req.query.etiqueta).toLowerCase(),
+            autor: obtenerTexto(req.query.autor),
+            copyright: obtenerTexto(req.query.copyright) || "todas",
+            valoracionMinima: Number(
+                obtenerTexto(req.query.valoracionMinima) || 0
+            ),
+            fechaDesde: obtenerTexto(req.query.fechaDesde),
+            fechaHasta: obtenerTexto(req.query.fechaHasta),
+            orden: obtenerTexto(req.query.orden) || "recientes"
+        };
+
+        if (
+            filtros.texto.length > 255 ||
+            filtros.etiqueta.length > 50 ||
+            filtros.autor.length > 100
+        ) {
+
+            return res.status(400).send(
+                "Los parámetros de búsqueda son demasiado largos"
+            );
+
+        }
+
+        if (
+            !["todas", "con", "sin"].includes(filtros.copyright)
+        ) {
+
+            return res.status(400).send(
+                "Filtro de copyright inválido"
+            );
+
+        }
+
+        if (
+            !Number.isInteger(filtros.valoracionMinima) ||
+            filtros.valoracionMinima < 0 ||
+            filtros.valoracionMinima > 5
+        ) {
+
+            return res.status(400).send(
+                "Valoración mínima inválida"
+            );
+
+        }
+
+        if (
+            !validarFecha(filtros.fechaDesde) ||
+            !validarFecha(filtros.fechaHasta)
+        ) {
+
+            return res.status(400).send(
+                "Fecha inválida"
+            );
+
+        }
+
+        if (
+            filtros.fechaDesde &&
+            filtros.fechaHasta &&
+            filtros.fechaDesde > filtros.fechaHasta
+        ) {
+
+            return res.status(400).send(
+                "La fecha desde no puede ser posterior a la fecha hasta"
+            );
+
+        }
+
+        if (
+            !["recientes", "antiguas", "valoradas"].includes(filtros.orden)
+        ) {
+
+            return res.status(400).send(
+                "Ordenamiento inválido"
+            );
+
+        }
+
+        if (!autenticado) {
+
+            filtros.copyright = "sin";
+
+        }
+
+        const publicaciones = await buscarPublicacionesAvanzada(
+            filtros,
             !autenticado,
             req.usuario?.id ?? null
         );
 
         res.render("resultadosBusqueda", {
             publicaciones,
-            etiqueta: etiquetaNormalizada,
+            filtros,
+            etiqueta: filtros.etiqueta,
             autenticado,
             usuario: req.usuario?.nombre ?? null,
             usuarioId: req.usuario?.id ?? null
@@ -258,13 +360,14 @@ app.get("/buscar", validarSesionWeb, async (req, res) => {
 
     } catch (error) {
 
-        console.error("Error al buscar publicaciones:", error);
+        console.error(error);
 
         res.status(500).send(
-            "No se pudo realizar la búsqueda"
+            "Error al buscar publicaciones"
         );
 
     }
+
 });
 
 // Procesar inicio de sesión

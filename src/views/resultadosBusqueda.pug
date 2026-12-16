@@ -5,7 +5,7 @@ html
 
     body
 
-        h1 Resultados para "#{etiqueta}"
+        h1 Resultados de búsqueda
 
         a(href="/")
             | Volver
@@ -21,28 +21,25 @@ html
 
         hr
 
+        include formularioBusqueda.pug
+
+        hr
+
+        p Publicaciones encontradas: #{publicaciones.length}
+
         if !publicaciones.length
+            p No se encontraron publicaciones que coincidan con los filtros seleccionados.
 
-            if autenticado
-
-                p No se encontraron publicaciones para esta etiqueta.
-
-            else
-
-                p No se encontraron publicaciones públicas para esta etiqueta.
-
-        p
-            strong Autor: 
-            a(href=`/perfiles/${publicacion.usuario_id}`)= publicacion.autor
+        each publicacion in publicaciones
 
             h2= publicacion.titulo
 
             p
                 strong Autor:
-                |  #{publicacion.autor}
+                |  
+                a(href=`/perfiles/${publicacion.usuario_id}`)= publicacion.autor
 
             if publicacion.descripcion
-
                 p= publicacion.descripcion
 
             each imagen in publicacion.imagenes
@@ -62,13 +59,13 @@ html
 
                     p Licencia: Sin copyright
 
-                    if imagen.cantidad_valoraciones > 0
-                        p Valoración promedio: #{imagen.promedio_valoracion}/5 (#{imagen.cantidad_valoraciones} valoraciones)
-                    else
-                        p Sin valoraciones todavía
+                if imagen.cantidad_valoraciones > 0
+                    p Valoración promedio: #{imagen.promedio_valoracion}/5 (#{imagen.cantidad_valoraciones} valoraciones)
+                else
+                    p Sin valoraciones todavía
 
-                    if autenticado && imagen.valoracion_propia != null
-                        p Tu valoración: #{imagen.valoracion_propia}/5
+                if autenticado && imagen.valoracion_propia != null
+                    p Tu valoración: #{imagen.valoracion_propia}/5
 
                 br
                 br

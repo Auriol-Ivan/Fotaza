@@ -1,0 +1,89 @@
+h2 Búsqueda avanzada
+
+- const criterios = typeof filtros !== "undefined" ? filtros : {};
+
+form(action="/buscar" method="GET")
+
+    div
+        label(for="texto") Texto:
+        input(
+            type="text"
+            id="texto"
+            name="texto"
+            maxlength="255"
+            placeholder="Título o descripción"
+            value=criterios.texto || ""
+        )
+
+    div
+        label(for="etiqueta") Etiqueta:
+        input(
+            type="text"
+            id="etiqueta"
+            name="etiqueta"
+            maxlength="50"
+            value=criterios.etiqueta || ""
+        )
+
+    div
+        label(for="autor") Autor:
+        input(
+            type="text"
+            id="autor"
+            name="autor"
+            maxlength="100"
+            value=criterios.autor || ""
+        )
+
+    if autenticado
+        div
+            label(for="copyright") Licencia:
+            select(id="copyright" name="copyright")
+                option(value="todas" selected=!criterios.copyright || criterios.copyright === "todas") Todas
+                option(value="con" selected=criterios.copyright === "con") Con copyright
+                option(value="sin" selected=criterios.copyright === "sin") Sin copyright
+    else
+        p Solo imágenes sin copyright.
+
+    div
+        label(for="valoracionMinima") Valoración mínima:
+        select(id="valoracionMinima" name="valoracionMinima")
+            option(value="0" selected=!criterios.valoracionMinima) Cualquiera
+
+            each puntuacion in [1, 2, 3, 4, 5]
+                option(
+                    value=puntuacion
+                    selected=criterios.valoracionMinima === puntuacion
+                ) #{puntuacion}/5
+
+    div
+        label(for="fechaDesde") Fecha desde:
+        input(
+            type="date"
+            id="fechaDesde"
+            name="fechaDesde"
+            value=criterios.fechaDesde || ""
+        )
+
+    div
+        label(for="fechaHasta") Fecha hasta:
+        input(
+            type="date"
+            id="fechaHasta"
+            name="fechaHasta"
+            value=criterios.fechaHasta || ""
+        )
+
+    div
+        label(for="orden") Ordenar por:
+        select(id="orden" name="orden")
+            option(value="recientes" selected=!criterios.orden || criterios.orden === "recientes") Más recientes
+            option(value="antiguas" selected=criterios.orden === "antiguas") Más antiguas
+            option(value="valoradas" selected=criterios.orden === "valoradas") Mejor valoradas
+
+    br
+
+    button(type="submit") Buscar publicaciones
+
+    |  
+    a(href="/buscar") Limpiar filtros

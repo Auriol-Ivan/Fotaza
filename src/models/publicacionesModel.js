@@ -841,3 +841,185 @@ export async function obtenerPublicacionesPorUsuario(
 
     return agruparPublicaciones(resultado.rows);
 }
+
+export async function buscarPublicacionesAvanzada(
+    filtros = {},
+    soloSinCopyright = false,
+    usuarioId = null
+) {
+
+    const parametros = [
+        usuarioId,
+        soloSinCopyright
+    ];
+
+    const condiciones = [
+        "p.fecha_baja IS NULL",
+        "u.fecha_baja IS NULL",
+        "($2::boolean = FALSE OR i.copyright = FALSE)"
+    ];
+
+    if (filtros.texto) {
+
+        parametros.push(`%${filtros.texto}%`);
+
+        condiciones.push(`
+            (
+                p.titulo ILIKE $${parametros.length}
+                OR p.descripcion ILIKE $${parametros.length}
+            )
+        `);
+
+    }
+
+    if (filtros.etiqueta) {
+
+        parametros.push(filtros.etiqueta);
+
+        condiciones.push(`
+            EXISTS (
+                SELECT 1
+                FROM publicacion_etiqueta pe
+                JOIN etiquetas e
+                    ON pe.etiqueta_id = e.id
+                WHERE pe.publicacion_id = p.id
+                AND e.nombre ILIKE $${parametros.length}
+            )
+        `);
+
+    }
+
+    if (filtros.autor) {
+
+        parametros.push(`%${filtros.autor}%`);
+
+        condiciones.push(
+            `u.nombre ILIKE $${parametros.length}`
+        );
+
+    }
+
+    if (filtros.copyright === "con") {
+
+        condiciones.push("i.copyright = TRUE");
+
+    } else if (filtros.copyright === "sin") {
+
+        condiciones.push("i.copyright = FALSE");
+
+    }
+
+    if (filtros.fechaDesde) {
+
+        parametros.push(filtros.fechaDesde);
+
+        condiciones.push(
+            `p.fecha_publicacion >= $${parametros.length}::date`
+        );
+
+    }
+
+    if (filtros.fechaHasta) {
+
+        parametros.push(filtros.fechaHasta);
+
+        condiciones.push(`
+            p.fecha_publicacion <
+            ($${parametros.length}::date + INTERVAL '1 day')
+        `);
+
+    }
+
+    let having = "";
+
+    if (filtros.valoracionMinima > 0) {
+
+        parametros.push(filtros.valoracionMinima);
+
+        having = `
+            HAVING COALESCE(AVG(v.puntuacion), 0)
+                >= $${parametros.length}::numeric
+        `;
+
+    }
+
+    const resultado = await pool.query(
+        `SELECT
+            p.*,
+            u.nombre AS autor,
+            i.id AS imagen_id,
+            i.imagen_base64,
+            i.orden,
+            i.copyright,
+            i.marca_agua,
+            i.comentarios_cerrados,
+            COALESCE(
+                ROUND(AVG(v.puntuacion), 1),
+                0
+            ) AS promedio_valoracion,
+            COUNT(v.id)::integer AS cantidad_valoraciones,
+            MAX(v.puntuacion) FILTER (
+                WHERE v.usuario_id = $1::integer
+            ) AS valoracion_propia
+        FROM publicaciones p
+        JOIN usuarios u
+            ON p.usuario_id = u.id
+        JOIN imagenes i
+            ON p.id = i.publicacion_id
+            AND i.fecha_baja IS NULL
+        LEFT JOIN valoraciones v
+            ON i.id = v.imagen_id
+        WHERE ${condiciones.join(" AND ")}
+        GROUP BY
+            p.id,
+            u.nombre,
+            i.id,
+            i.imagen_base64,
+            i.orden,
+            i.copyright,
+            i.marca_agua,
+            i.comentarios_cerrados
+        ${having}
+        ORDER BY
+            p.fecha_publicacion DESC,
+            p.id DESC,
+            i.orden,
+            i.id`,
+        parametros
+    );
+
+    const publicaciones = await agruparPublicaciones(
+        resultado.rows
+    );
+
+    if (filtros.orden === "antiguas") {
+
+        publicaciones.sort(
+            (a, b) =>
+                new Date(a.fecha_publicacion) -
+                new Date(b.fecha_publicacion) ||
+                a.id - b.id
+        );
+
+    } else if (filtros.orden === "valoradas") {
+
+        const mejorValoracion = publicacion =>
+            Math.max(
+                0,
+                ...publicacion.imagenes.map(
+                    imagen => Number(imagen.promedio_valoracion)
+                )
+            );
+
+        publicaciones.sort(
+            (a, b) =>
+                mejorValoracion(b) - mejorValoracion(a) ||
+                new Date(b.fecha_publicacion) -
+                new Date(a.fecha_publicacion) ||
+                b.id - a.id
+        );
+
+    }
+
+    return publicaciones;
+}
