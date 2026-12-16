@@ -1,0 +1,98 @@
+doctype html
+html(lang="es")
+    head
+        meta(charset="UTF-8")
+        title Perfil de #{perfil.nombre} - Fotaza
+
+    body
+        a(href="/") Volver al inicio
+
+        if !autenticado
+            p
+                a(href="/login") Iniciar sesión
+
+        hr
+
+        h1= perfil.nombre
+
+        if perfil.foto_perfil
+            img(
+                src=perfil.foto_perfil
+                alt="Foto de perfil"
+                style="width: 120px; height: 120px; object-fit: cover; border-radius: 50%;"
+            )
+
+        if perfil.biografia
+            p= perfil.biografia
+        else
+            p Sin biografía.
+
+        if perfil.fecha_registro
+            p Miembro desde: #{new Date(perfil.fecha_registro).toLocaleDateString("es-AR")}
+
+        p
+            strong Seguidores: 
+            | #{cantidadSeguidores}
+
+        p
+            strong Seguidos: 
+            | #{cantidadSeguidos}
+
+        if esPerfilPropio
+            p Este es tu perfil.
+
+        if autenticado && !esPerfilPropio
+            form(action="/seguidores" method="POST")
+                input(type="hidden" name="seguido_id" value=perfil.id)
+                input(type="hidden" name="origen" value="perfil")
+
+                if siguiendo
+                    input(type="hidden" name="accion" value="dejar")
+                    button(type="submit") Dejar de seguir
+                else
+                    input(type="hidden" name="accion" value="seguir")
+                    button(type="submit") Seguir
+
+        hr
+
+        h2 Publicaciones
+
+        if !autenticado
+            p Solo estás viendo imágenes sin copyright.
+
+        if !publicaciones.length
+            p No hay publicaciones disponibles.
+
+        each publicacion in publicaciones
+
+            h3= publicacion.titulo
+
+            if publicacion.descripcion
+                p= publicacion.descripcion
+
+            each imagen in publicacion.imagenes
+
+                if imagen.imagen_base64
+                    img(
+                        src=imagen.imagen_base64
+                        alt=publicacion.titulo
+                        style="max-width: 400px; height: auto;"
+                    )
+
+                if imagen.copyright
+                    p Imagen protegida por copyright.
+                else
+                    p Imagen sin copyright.
+
+                if imagen.cantidad_valoraciones > 0
+                    p Valoración promedio: #{imagen.promedio_valoracion}/5 (#{imagen.cantidad_valoraciones} valoraciones)
+                else
+                    p Sin valoraciones todavía.
+
+                if autenticado && imagen.valoracion_propia != null
+                    p Tu valoración: #{imagen.valoracion_propia}/5
+
+                br
+                br
+
+            hr

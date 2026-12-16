@@ -31,7 +31,9 @@ html
 
                 p No se encontraron publicaciones públicas para esta etiqueta.
 
-        each publicacion in publicaciones
+        p
+            strong Autor: 
+            a(href=`/perfiles/${publicacion.usuario_id}`)= publicacion.autor
 
             h2= publicacion.titulo
 

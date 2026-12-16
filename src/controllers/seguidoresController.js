@@ -40,6 +40,10 @@ export async function seguir(req, res) {
 
         const seguidoId = Number(seguido_id);
 
+        const destino = req.body.origen === "perfil"
+            ? `/perfiles/${seguidoId}`
+            : "/";
+
         if (
             accion !== undefined &&
             accion !== "seguir" &&
@@ -75,7 +79,7 @@ export async function seguir(req, res) {
 
             }
 
-            return res.redirect("/");
+            return res.redirect(destino);
 
         }
 
@@ -105,7 +109,7 @@ export async function seguir(req, res) {
 
             if (seguimiento) {
 
-                return res.redirect("/");
+                 return res.redirect(destino);
 
             }
 
@@ -115,7 +119,7 @@ export async function seguir(req, res) {
 
         }
 
-        res.redirect("/");
+        res.redirect(destino);
 
     } catch (error) {
 

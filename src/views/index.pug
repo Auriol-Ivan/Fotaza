@@ -9,7 +9,19 @@ html
 
         if autenticado
 
-            p Usuario conectado: #{usuario}
+            p
+                | Usuario conectado: 
+                a(href=`/perfiles/${usuarioId}`)= usuario
+
+            nav
+                if soloSeguidos
+                    a(href="/") Todas las publicaciones
+                    |  | 
+                    strong Publicaciones de usuarios que sigo
+                else
+                    strong Todas las publicaciones
+                    |  | 
+                    a(href="/?filtro=seguidos") Publicaciones de usuarios que sigo
 
             a(href="/publicaciones/nueva")
                 | Nueva publicación
@@ -48,13 +60,11 @@ html
         hr
 
         if !publicaciones.length
-
-            if autenticado
-
-                p Todavía no hay publicaciones.
-
+            if soloSeguidos
+                p No hay publicaciones disponibles de los usuarios que seguís.
+            else if autenticado
+                p No hay publicaciones disponibles.
             else
-
                 p No hay publicaciones públicas disponibles.
 
         each publicacion in publicaciones
@@ -62,8 +72,8 @@ html
             h2= publicacion.titulo
 
             p
-                strong Autor:
-                |  #{publicacion.autor}
+                strong Autor: 
+                a(href=`/perfiles/${publicacion.usuario_id}`)= publicacion.autor
 
             if autenticado && publicacion.usuario_id !== usuarioId
 

@@ -727,3 +727,117 @@ export function ordenarPublicacionesInicio(publicaciones) {
 
     return resultado;
 }
+
+export async function obtenerPublicacionesPorUsuario(
+    autorId,
+    soloSinCopyright = false,
+    usuarioId = null
+) {
+
+    const resultado = await pool.query(
+        `SELECT
+            p.*,
+            u.nombre AS autor,
+            i.id AS imagen_id,
+            i.imagen_base64,
+            i.orden,
+            i.copyright,
+            i.marca_agua,
+            i.comentarios_cerrados,
+            COALESCE(
+                ROUND(AVG(v.puntuacion), 1),
+                0
+            ) AS promedio_valoracion,
+            COUNT(v.id)::integer AS cantidad_valoraciones,
+            MAX(v.puntuacion) FILTER (
+                WHERE v.usuario_id = $3::integer
+            ) AS valoracion_propia
+        FROM publicaciones p
+        JOIN usuarios u
+            ON p.usuario_id = u.id
+        JOIN imagenes i
+            ON p.id = i.publicacion_id
+            AND i.fecha_baja IS NULL
+        LEFT JOIN valoraciones v
+            ON i.id = v.imagen_id
+        WHERE p.fecha_baja IS NULL
+        AND u.fecha_baja IS NULL
+        AND p.usuario_id = $1
+        AND (
+            $2::boolean = FALSE
+            OR i.copyright = FALSE
+        )
+        GROUP BY
+            p.id,
+            u.nombre,
+            i.id,
+            i.imagen_base64,
+            i.orden,
+            i.copyright,
+            i.marca_agua,
+            i.comentarios_cerrados
+        ORDER BY
+            p.fecha_publicacion DESC,
+            p.id DESC,
+            i.orden,
+            i.id`,
+        [
+            autorId,
+            soloSinCopyright,
+            usuarioId
+        ]
+    );
+
+    return agruparPublicaciones(resultado.rows);
+}export async function obtenerPublicacionesDeSeguidos(usuarioId) {
+
+    const resultado = await pool.query(
+        `SELECT
+            p.*,
+            u.nombre AS autor,
+            i.id AS imagen_id,
+            i.imagen_base64,
+            i.orden,
+            i.copyright,
+            i.marca_agua,
+            i.comentarios_cerrados,
+            COALESCE(
+                ROUND(AVG(v.puntuacion), 1),
+                0
+            ) AS promedio_valoracion,
+            COUNT(v.id)::integer AS cantidad_valoraciones,
+            MAX(v.puntuacion) FILTER (
+                WHERE v.usuario_id = $1::integer
+            ) AS valoracion_propia
+        FROM publicaciones p
+        JOIN usuarios u
+            ON p.usuario_id = u.id
+        JOIN seguidores s
+            ON s.seguido_id = p.usuario_id
+        JOIN imagenes i
+            ON p.id = i.publicacion_id
+            AND i.fecha_baja IS NULL
+        LEFT JOIN valoraciones v
+            ON i.id = v.imagen_id
+        WHERE s.seguidor_id = $1
+        AND p.fecha_baja IS NULL
+        AND u.fecha_baja IS NULL
+        GROUP BY
+            p.id,
+            u.nombre,
+            i.id,
+            i.imagen_base64,
+            i.orden,
+            i.copyright,
+            i.marca_agua,
+            i.comentarios_cerrados
+        ORDER BY
+            p.fecha_publicacion DESC,
+            p.id DESC,
+            i.orden,
+            i.id`,
+        [usuarioId]
+    );
+
+    return agruparPublicaciones(resultado.rows);
+}

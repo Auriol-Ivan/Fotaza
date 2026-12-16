@@ -12,11 +12,17 @@ import valoracionesRoutes from "./src/routes/valoracionesRoutes.js";
 import etiquetasRoutes from "./src/routes/etiquetasRoutes.js";
 import denunciasComentariosRoutes from "./src/routes/denunciasComentariosRoutes.js";
 import { rateLimit } from "express-rate-limit";
-import { obtenerPublicaciones, buscarPorEtiqueta, ordenarPublicacionesInicio } from "./src/models/publicacionesModel.js";
+import {
+    obtenerPublicaciones,
+    buscarPorEtiqueta,
+    ordenarPublicacionesInicio,
+    obtenerPublicacionesDeSeguidos
+} from "./src/models/publicacionesModel.js";
 import { obtenerUsuarioPorEmail, obtenerUsuarioPorId } from "./src/models/usuariosModel.js";
 import { obtenerComentariosPorImagen } from "./src/models/comentariosModel.js";
 import { existeSeguimiento } from "./src/models/seguidoresModel.js";
 import { obtenerMotivosDenuncia } from "./src/models/denunciasComentariosModel.js";
+import { mostrarPerfil } from "./src/controllers/perfilesController.js";
 
 dotenv.config();
 
@@ -121,12 +127,20 @@ app.get("/", validarSesionWeb, async (req, res) => {
             ? await obtenerMotivosDenuncia()
             : [];
 
-        const publicaciones = ordenarPublicacionesInicio(
-            await obtenerPublicaciones(
-                !autenticado,
-                req.usuario?.id ?? null
-            )
-        );
+        const soloSeguidos = req.query.filtro === "seguidos";
+
+        if (soloSeguidos && !autenticado) {
+            return res.redirect("/login");
+        }
+
+        const publicaciones = soloSeguidos
+            ? await obtenerPublicacionesDeSeguidos(req.usuario.id)
+            : ordenarPublicacionesInicio(
+                await obtenerPublicaciones(
+                    !autenticado,
+                    req.usuario?.id ?? null
+                )
+            );
 
         for (const publicacion of publicaciones) {
 
@@ -169,7 +183,8 @@ app.get("/", validarSesionWeb, async (req, res) => {
             autenticado,
             usuario: req.usuario?.nombre ?? null,
             usuarioId: req.usuario?.id ?? null,
-            motivosDenuncia
+            motivosDenuncia,
+            soloSeguidos
         });
 
     } catch (error) {
@@ -333,6 +348,11 @@ app.post("/login", limitarLogin, async (req, res) => {
     }
 });
 
+app.get(
+    "/perfiles/:id",
+    validarSesionWeb,
+    mostrarPerfil
+);
 // Servidor
 app.listen(PORT, () => {
     console.log(`Servidor escuchando en el puerto ${PORT}`);

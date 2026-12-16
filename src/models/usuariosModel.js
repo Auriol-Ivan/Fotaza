@@ -125,3 +125,21 @@ export async function obtenerUsuarioPorEmail(email) {
 
     return resultado.rows[0];
 }
+
+export async function obtenerPerfilPublico(id) {
+
+    const resultado = await pool.query(
+        `SELECT
+            id,
+            nombre,
+            foto_perfil,
+            biografia,
+            fecha_registro
+         FROM usuarios
+         WHERE id = $1
+         AND fecha_baja IS NULL`,
+        [id]
+    );
+
+    return resultado.rows[0];
+}
