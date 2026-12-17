@@ -1,3 +1,5 @@
+import { responderError } from "../middlewares/errorMiddleware.js";
+
 import {
     agregarFavorito,
     quitarFavorito,
@@ -56,9 +58,9 @@ export async function mostrarFavoritos(req, res) {
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al obtener los favoritos"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al obtener los favoritos" })
+                : responderError(req, res, 500, "Error al obtener los favoritos");
 
     }
 
@@ -72,9 +74,9 @@ export async function registrarFavorito(req, res) {
 
         if (!validarId(publicacion_id)) {
 
-            return res.status(400).json({
-                mensaje: "ID de publicación inválido"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de publicación inválido" })
+                : responderError(req, res, 400, "ID de publicación inválido");
 
         }
 
@@ -95,9 +97,9 @@ export async function registrarFavorito(req, res) {
 
             if (!existente) {
 
-                return res.status(404).json({
-                    mensaje: "Publicación no disponible"
-                });
+                return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Publicación no disponible" })
+                : responderError(req, res, 404, "Publicación no disponible");
 
             }
 
@@ -109,9 +111,9 @@ export async function registrarFavorito(req, res) {
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al guardar el favorito"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al guardar el favorito" })
+                : responderError(req, res, 500, "Error al guardar el favorito");
 
     }
 
@@ -126,9 +128,9 @@ export async function eliminarFavorito(req, res) {
 
         if (!validarId(publicacion_id)) {
 
-            return res.status(400).json({
-                mensaje: "ID de publicación inválido"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de publicación inválido" })
+                : responderError(req, res, 400, "ID de publicación inválido");
 
         }
 
@@ -139,9 +141,9 @@ export async function eliminarFavorito(req, res) {
 
         if (!favorito) {
 
-            return res.status(404).json({
-                mensaje: "Favorito no encontrado"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Favorito no encontrado" })
+                : responderError(req, res, 404, "Favorito no encontrado");
 
         }
 
@@ -155,9 +157,9 @@ export async function eliminarFavorito(req, res) {
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al eliminar el favorito"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al eliminar el favorito" })
+                : responderError(req, res, 500, "Error al eliminar el favorito");
 
     }
 

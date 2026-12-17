@@ -1,3 +1,5 @@
+import { responderError } from "../middlewares/errorMiddleware.js";
+
 import {
     obtenerImagenes,
     obtenerImagenPorId,
@@ -307,9 +309,9 @@ export async function cambiarEstadoComentarios(req, res) {
     try {
 
         if (!validarId(req.params.id)) {
-            return res.status(400).json({
-                mensaje: "ID de imagen inválido"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de imagen inválido" })
+                : responderError(req, res, 400, "ID de imagen inválido");
         }
 
         const id = Number(req.params.id);
@@ -322,9 +324,9 @@ export async function cambiarEstadoComentarios(req, res) {
             estado !== true &&
             estado !== false
         ) {
-            return res.status(400).json({
-                mensaje: "Estado de comentarios inválido"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "Estado de comentarios inválido" })
+                : responderError(req, res, 400, "Estado de comentarios inválido");
         }
 
         const comentariosCerrados =
@@ -333,15 +335,15 @@ export async function cambiarEstadoComentarios(req, res) {
         const imagen = await obtenerImagenPorId(id);
 
         if (!imagen) {
-            return res.status(404).json({
-                mensaje: "Imagen no encontrada"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Imagen no encontrada" })
+                : responderError(req, res, 404, "Imagen no encontrada");
         }
 
         if (imagen.usuario_id !== req.usuario.id) {
-            return res.status(403).json({
-                mensaje: "No podés cambiar el estado de comentarios de imágenes ajenas"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(403).json({ mensaje: "No podés cambiar el estado de comentarios de imágenes ajenas" })
+                : responderError(req, res, 403, "No podés cambiar el estado de comentarios de imágenes ajenas");
         }
 
         const imagenActualizada =
@@ -352,9 +354,9 @@ export async function cambiarEstadoComentarios(req, res) {
             );
 
         if (!imagenActualizada) {
-            return res.status(409).json({
-                mensaje: "No se pudo actualizar el estado de los comentarios"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(409).json({ mensaje: "No se pudo actualizar el estado de los comentarios" })
+                : responderError(req, res, 409, "No se pudo actualizar el estado de los comentarios");
         }
 
         return res.redirect(303, "/");
@@ -363,9 +365,9 @@ export async function cambiarEstadoComentarios(req, res) {
 
         console.error(error);
 
-        res.status(500).json({
-            mensaje: "Error al cambiar el estado de los comentarios"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al cambiar el estado de los comentarios" })
+                : responderError(req, res, 500, "Error al cambiar el estado de los comentarios");
 
     }
 

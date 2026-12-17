@@ -1,3 +1,5 @@
+import { responderError } from "../middlewares/errorMiddleware.js";
+
 import {
     obtenerPublicaciones,
     obtenerPublicacionPorId,
@@ -305,15 +307,15 @@ export async function registrarPublicacion(req, res) {
         } = req.body ?? {};
 
         if (typeof titulo !== "string" || !titulo.trim()) {
-            return res.status(400).json({
-                mensaje: "El título es obligatorio"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "El título es obligatorio" })
+                : responderError(req, res, 400, "El título es obligatorio");
         }
 
         if ([...titulo.trim()].length > 255) {
-            return res.status(400).json({
-                mensaje: "El título no puede superar los 255 caracteres"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "El título no puede superar los 255 caracteres" })
+                : responderError(req, res, 400, "El título no puede superar los 255 caracteres");
         }
 
         if (
@@ -321,27 +323,27 @@ export async function registrarPublicacion(req, res) {
             descripcion !== null &&
             typeof descripcion !== "string"
         ) {
-            return res.status(400).json({
-                mensaje: "La descripción debe ser un texto"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "La descripción debe ser un texto" })
+                : responderError(req, res, 400, "La descripción debe ser un texto");
         }
 
         if (!Array.isArray(req.files) || !req.files.length) {
-            return res.status(400).json({
-                mensaje: "Debés seleccionar al menos una imagen"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "Debés seleccionar al menos una imagen" })
+                : responderError(req, res, 400, "Debés seleccionar al menos una imagen");
         }
 
         if (req.files.length > 10) {
-            return res.status(400).json({
-                mensaje: "Se permiten hasta 10 imágenes"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "Se permiten hasta 10 imágenes" })
+                : responderError(req, res, 400, "Se permiten hasta 10 imágenes");
         }
 
         if (typeof etiquetas !== "string") {
-            return res.status(400).json({
-                mensaje: "Debés ingresar al menos una etiqueta"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "Debés ingresar al menos una etiqueta" })
+                : responderError(req, res, 400, "Debés ingresar al menos una etiqueta");
         }
 
         const etiquetasNormalizadas = [
@@ -354,9 +356,9 @@ export async function registrarPublicacion(req, res) {
         ];
 
         if (!etiquetasNormalizadas.length) {
-            return res.status(400).json({
-                mensaje: "Debés ingresar al menos una etiqueta"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "Debés ingresar al menos una etiqueta" })
+                : responderError(req, res, 400, "Debés ingresar al menos una etiqueta");
         }
 
         if (
@@ -364,9 +366,9 @@ export async function registrarPublicacion(req, res) {
                 e => [...e].length > 50
             )
         ) {
-            return res.status(400).json({
-                mensaje: "Cada etiqueta puede tener hasta 50 caracteres"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "Cada etiqueta puede tener hasta 50 caracteres" })
+                : responderError(req, res, 400, "Cada etiqueta puede tener hasta 50 caracteres");
         }
 
         const resultadoImagenes = prepararImagenes(
@@ -375,9 +377,9 @@ export async function registrarPublicacion(req, res) {
         );
 
         if (!resultadoImagenes.ok) {
-            return res.status(400).json({
-                mensaje: resultadoImagenes.mensaje
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: resultadoImagenes.mensaje })
+                : responderError(req, res, 400, resultadoImagenes.mensaje);
         }
 
         const publicacion = {
@@ -398,9 +400,9 @@ export async function registrarPublicacion(req, res) {
 
         console.error(error);
 
-        res.status(500).json({
-            mensaje: "Error al crear la publicación"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al crear la publicación" })
+                : responderError(req, res, 500, "Error al crear la publicación");
     }
 }
 
@@ -443,24 +445,24 @@ export async function modificarPublicacion(req, res) {
         const id = Number(req.params.id);
 
         if (!validarId(id)) {
-            return res.status(400).json({
-                mensaje: "ID de publicación inválido"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de publicación inválido" })
+                : responderError(req, res, 400, "ID de publicación inválido");
         }
 
         const publicacion =
             await obtenerPublicacionPorId(id);
 
         if (!publicacion) {
-            return res.status(404).json({
-                mensaje: "Publicación no encontrada"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Publicación no encontrada" })
+                : responderError(req, res, 404, "Publicación no encontrada");
         }
 
         if (publicacion.usuario_id !== req.usuario.id) {
-            return res.status(403).json({
-                mensaje: "No podés modificar publicaciones ajenas"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(403).json({ mensaje: "No podés modificar publicaciones ajenas" })
+                : responderError(req, res, 403, "No podés modificar publicaciones ajenas");
         }
 
         const {
@@ -471,15 +473,15 @@ export async function modificarPublicacion(req, res) {
         } = req.body ?? {};
 
         if (typeof titulo !== "string" || !titulo.trim()) {
-            return res.status(400).json({
-                mensaje: "El título es obligatorio"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "El título es obligatorio" })
+                : responderError(req, res, 400, "El título es obligatorio");
         }
 
         if ([...titulo.trim()].length > 255) {
-            return res.status(400).json({
-                mensaje: "El título no puede superar los 255 caracteres"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "El título no puede superar los 255 caracteres" })
+                : responderError(req, res, 400, "El título no puede superar los 255 caracteres");
         }
 
         if (
@@ -487,15 +489,15 @@ export async function modificarPublicacion(req, res) {
             descripcion !== null &&
             typeof descripcion !== "string"
         ) {
-            return res.status(400).json({
-                mensaje: "La descripción debe ser un texto"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "La descripción debe ser un texto" })
+                : responderError(req, res, 400, "La descripción debe ser un texto");
         }
 
         if (typeof etiquetas !== "string") {
-            return res.status(400).json({
-                mensaje: "Debés ingresar al menos una etiqueta"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "Debés ingresar al menos una etiqueta" })
+                : responderError(req, res, 400, "Debés ingresar al menos una etiqueta");
         }
 
         const etiquetasNormalizadas = [
@@ -508,9 +510,9 @@ export async function modificarPublicacion(req, res) {
         ];
 
         if (!etiquetasNormalizadas.length) {
-            return res.status(400).json({
-                mensaje: "Debés ingresar al menos una etiqueta"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "Debés ingresar al menos una etiqueta" })
+                : responderError(req, res, 400, "Debés ingresar al menos una etiqueta");
         }
 
         if (
@@ -518,9 +520,9 @@ export async function modificarPublicacion(req, res) {
                 e => [...e].length > 50
             )
         ) {
-            return res.status(400).json({
-                mensaje: "Cada etiqueta puede tener hasta 50 caracteres"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "Cada etiqueta puede tener hasta 50 caracteres" })
+                : responderError(req, res, 400, "Cada etiqueta puede tener hasta 50 caracteres");
         }
 
         const idsEliminar =
@@ -531,9 +533,9 @@ export async function modificarPublicacion(req, res) {
                     : [imagenesEliminar];
 
         if (idsEliminar.some(idImagen => !validarId(idImagen))) {
-            return res.status(400).json({
-                mensaje: "Identificadores de imágenes inválidos"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "Identificadores de imágenes inválidos" })
+                : responderError(req, res, 400, "Identificadores de imágenes inválidos");
         }
 
         const idsNormalizados = [
@@ -543,9 +545,9 @@ export async function modificarPublicacion(req, res) {
         const archivos = req.files ?? [];
 
         if (archivos.length > 10) {
-            return res.status(400).json({
-                mensaje: "Se permiten hasta 10 imágenes"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "Se permiten hasta 10 imágenes" })
+                : responderError(req, res, 400, "Se permiten hasta 10 imágenes");
         }
 
         const resultadoImagenes = prepararImagenes(
@@ -554,9 +556,9 @@ export async function modificarPublicacion(req, res) {
         );
 
         if (!resultadoImagenes.ok) {
-            return res.status(400).json({
-                mensaje: resultadoImagenes.mensaje
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: resultadoImagenes.mensaje })
+                : responderError(req, res, 400, resultadoImagenes.mensaje);
         }
 
         const resultadoConfiguraciones =
@@ -565,9 +567,9 @@ export async function modificarPublicacion(req, res) {
             );
 
         if (!resultadoConfiguraciones.ok) {
-            return res.status(400).json({
-                mensaje: resultadoConfiguraciones.mensaje
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: resultadoConfiguraciones.mensaje })
+                : responderError(req, res, 400, resultadoConfiguraciones.mensaje);
         }
 
         const resultado = await actualizarPublicacion(
@@ -584,9 +586,9 @@ export async function modificarPublicacion(req, res) {
         );
 
         if (!resultado.ok) {
-            return res.status(resultado.estado).json({
-                mensaje: resultado.mensaje
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(resultado.estado).json({ mensaje: resultado.mensaje })
+                : responderError(req, res, resultado.estado, resultado.mensaje);
         }
 
         res.redirect(303, "/");
@@ -595,9 +597,9 @@ export async function modificarPublicacion(req, res) {
 
         console.error(error);
 
-        res.status(500).json({
-            mensaje: "Error al actualizar publicación"
-        });
+        return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al actualizar publicación" })
+                : responderError(req, res, 500, "Error al actualizar publicación");
     }
 }
 
@@ -608,24 +610,24 @@ export async function darDeBajaPublicacion(req, res) {
         const id = Number(req.params.id);
 
         if (!validarId(id)) {
-            return res.status(400).json({
-                mensaje: "ID de publicación inválido"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de publicación inválido" })
+                : responderError(req, res, 400, "ID de publicación inválido");
         }
 
         const publicacion =
             await obtenerPublicacionPorId(id);
 
         if (!publicacion) {
-            return res.status(404).json({
-                mensaje: "Publicación no encontrada"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Publicación no encontrada" })
+                : responderError(req, res, 404, "Publicación no encontrada");
         }
 
         if (publicacion.usuario_id !== req.usuario.id) {
-            return res.status(403).json({
-                mensaje: "No podés eliminar publicaciones ajenas"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(403).json({ mensaje: "No podés eliminar publicaciones ajenas" })
+                : responderError(req, res, 403, "No podés eliminar publicaciones ajenas");
         }
 
         const publicacionEliminada =
@@ -635,9 +637,9 @@ export async function darDeBajaPublicacion(req, res) {
             );
 
         if (!publicacionEliminada) {
-            return res.status(404).json({
-                mensaje: "Publicación no encontrada"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Publicación no encontrada" })
+                : responderError(req, res, 404, "Publicación no encontrada");
         }
 
         if (req.method === "POST") {
@@ -652,9 +654,9 @@ export async function darDeBajaPublicacion(req, res) {
 
         console.error(error);
 
-        res.status(500).json({
-            mensaje: "Error al eliminar publicación"
-        });
+        return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al eliminar publicación" })
+                : responderError(req, res, 500, "Error al eliminar publicación");
     }
 }
 
@@ -695,30 +697,22 @@ export async function mostrarFormularioEdicion(req, res) {
         const id = Number(req.params.id);
 
         if (!validarId(id)) {
-            return res.status(400).send(
-                "ID de publicación inválido"
-            );
+            return responderError(req, res, 400, "ID de publicación inválido");
         }
 
         const publicacion =
             await obtenerPublicacionParaEditar(id);
 
         if (!publicacion) {
-            return res.status(404).send(
-                "Publicación no encontrada"
-            );
+            return responderError(req, res, 404, "Publicación no encontrada");
         }
 
         if (publicacion.usuario_id !== req.usuario.id) {
-            return res.status(403).send(
-                "No podés modificar publicaciones ajenas"
-            );
+            return responderError(req, res, 403, "No podés modificar publicaciones ajenas");
         }
 
         if (publicacion.denunciada) {
-            return res.status(403).send(
-                "No se puede modificar una publicación denunciada"
-            );
+            return responderError(req, res, 403, "No se puede modificar una publicación denunciada");
         }
 
         res.render("editarPublicacion", {
@@ -729,8 +723,6 @@ export async function mostrarFormularioEdicion(req, res) {
 
         console.error(error);
 
-        res.status(500).send(
-            "Error al cargar el formulario de edición"
-        );
+        return responderError(req, res, 500, "Error al cargar el formulario de edición");
     }
 }

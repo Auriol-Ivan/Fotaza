@@ -16,6 +16,8 @@ import {
     requiereAutenticacion
 } from "../middlewares/authMiddleware.js";
 
+import { responderError } from "../middlewares/errorMiddleware.js";
+
 const formatosPermitidos = [
     "image/jpeg",
     "image/png",
@@ -42,6 +44,16 @@ const upload = multer({
     }
 });
 
+function responderErrorCarga(req, res, mensaje) {
+
+    // Las modificaciones mediante API conservan JSON.
+    if (req.method === "PUT" || req.accepts(["html", "json"]) === "json") {
+        return res.status(400).json({ mensaje });
+    }
+
+    return responderError(req, res, 400, mensaje);
+}
+
 function cargarImagenes(req, res, next) {
 
     upload.array("imagenes", 10)(req, res, (error) => {
@@ -49,29 +61,27 @@ function cargarImagenes(req, res, next) {
         if (error instanceof multer.MulterError) {
 
             if (error.code === "LIMIT_FILE_SIZE") {
-                return res.status(400).json({
-                    mensaje: "Cada imagen puede pesar como máximo 5 MB"
-                });
+                return responderErrorCarga(req, res,
+                    "Cada imagen puede pesar como máximo 5 MB");
             }
 
             if (
                 error.code === "LIMIT_FILE_COUNT" ||
                 error.code === "LIMIT_UNEXPECTED_FILE"
             ) {
-                return res.status(400).json({
-                    mensaje: "Se permiten hasta 10 imágenes en el campo imagenes"
-                });
+                return responderErrorCarga(req, res,
+                    "Se permiten hasta 10 imágenes en el campo imagenes");
             }
 
-            return res.status(400).json({
-                mensaje: "Error al cargar las imágenes"
-            });
+            return responderErrorCarga(req, res,
+                "Error al cargar las imágenes");
         }
 
         if (error) {
-            return res.status(400).json({
-                mensaje: error.message
-            });
+            return responderErrorCarga(req, res,
+                error.message === "Solo se permiten imágenes JPEG, PNG y WebP"
+                    ? error.message
+                    : "Error al cargar las imágenes");
         }
 
         next();

@@ -1,3 +1,5 @@
+import { responderError } from "../middlewares/errorMiddleware.js";
+
 import {
     crearDenunciaImagen,
     obtenerPublicacionesDenunciadas,
@@ -49,9 +51,7 @@ export async function registrarDenunciaImagen(req, res) {
             !validarId(motivo_id)
         ) {
 
-            return res.status(400).send(
-                "Imagen o motivo inválido"
-            );
+            return responderError(req, res, 400, "Imagen o motivo inválido");
 
         }
 
@@ -61,9 +61,7 @@ export async function registrarDenunciaImagen(req, res) {
             [...justificacion.trim()].length > 1000
         ) {
 
-            return res.status(400).send(
-                "La justificación debe tener entre 1 y 1000 caracteres"
-            );
+            return responderError(req, res, 400, "La justificación debe tener entre 1 y 1000 caracteres");
 
         }
 
@@ -73,17 +71,13 @@ export async function registrarDenunciaImagen(req, res) {
 
         if (!imagen) {
 
-            return res.status(404).send(
-                "Imagen no encontrada"
-            );
+            return responderError(req, res, 404, "Imagen no encontrada");
 
         }
 
         if (imagen.usuario_id === req.usuario.id) {
 
-            return res.status(403).send(
-                "No podés denunciar tus propias imágenes"
-            );
+            return responderError(req, res, 403, "No podés denunciar tus propias imágenes");
 
         }
 
@@ -91,9 +85,7 @@ export async function registrarDenunciaImagen(req, res) {
 
         if (!motivos.some(m => m.id === Number(motivo_id))) {
 
-            return res.status(400).send(
-                "Motivo de denuncia inválido"
-            );
+            return responderError(req, res, 400, "Motivo de denuncia inválido");
 
         }
 
@@ -106,9 +98,7 @@ export async function registrarDenunciaImagen(req, res) {
 
         if (!denuncia) {
 
-            return res.status(409).send(
-                "Ya denunciaste esta imagen o no está disponible"
-            );
+            return responderError(req, res, 409, "Ya denunciaste esta imagen o no está disponible");
 
         }
 
@@ -118,9 +108,7 @@ export async function registrarDenunciaImagen(req, res) {
 
         console.error(error);
 
-        return res.status(500).send(
-            "Error al registrar la denuncia"
-        );
+        return responderError(req, res, 500, "Error al registrar la denuncia");
 
     }
 
@@ -143,9 +131,7 @@ export async function mostrarPublicacionesDenunciadas(req, res) {
 
         console.error(error);
 
-        return res.status(500).send(
-            "Error al recuperar las publicaciones denunciadas"
-        );
+        return responderError(req, res, 500, "Error al recuperar las publicaciones denunciadas");
 
     }
 
@@ -158,9 +144,7 @@ export async function mostrarDetalleDenuncias(req, res) {
 
         if (!validarId(req.params.id)) {
 
-            return res.status(400).send(
-                "Publicación inválida"
-            );
+            return responderError(req, res, 400, "Publicación inválida");
 
         }
 
@@ -175,9 +159,7 @@ export async function mostrarDetalleDenuncias(req, res) {
 
         if (!publicacion) {
 
-            return res.status(404).send(
-                "La publicación no está pendiente de moderación"
-            );
+            return responderError(req, res, 404, "La publicación no está pendiente de moderación");
 
         }
 
@@ -194,9 +176,7 @@ export async function mostrarDetalleDenuncias(req, res) {
 
         console.error(error);
 
-        return res.status(500).send(
-            "Error al recuperar las denuncias"
-        );
+        return responderError(req, res, 500, "Error al recuperar las denuncias");
 
     }
 
@@ -209,9 +189,7 @@ export async function resolverPublicacionDenunciada(req, res) {
 
         if (!validarId(req.params.id)) {
 
-            return res.status(400).send(
-                "Publicación inválida"
-            );
+            return responderError(req, res, 400, "Publicación inválida");
 
         }
 
@@ -219,9 +197,7 @@ export async function resolverPublicacionDenunciada(req, res) {
 
         if (!["baja", "desestimar"].includes(accion)) {
 
-            return res.status(400).send(
-                "Acción de moderación inválida"
-            );
+            return responderError(req, res, 400, "Acción de moderación inválida");
 
         }
 
@@ -233,9 +209,7 @@ export async function resolverPublicacionDenunciada(req, res) {
 
         if (!resultado) {
 
-            return res.status(409).send(
-                "La publicación ya no está pendiente de moderación"
-            );
+            return responderError(req, res, 409, "La publicación ya no está pendiente de moderación");
 
         }
 
@@ -245,9 +219,7 @@ export async function resolverPublicacionDenunciada(req, res) {
 
         console.error(error);
 
-        return res.status(500).send(
-            "Error al resolver las denuncias"
-        );
+        return responderError(req, res, 500, "Error al resolver las denuncias");
 
     }
 

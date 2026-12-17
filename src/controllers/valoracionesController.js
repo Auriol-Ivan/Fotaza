@@ -1,3 +1,5 @@
+import { responderError } from "../middlewares/errorMiddleware.js";
+
 import {
     obtenerValoraciones,
     obtenerValoracionPorId,
@@ -70,17 +72,17 @@ export async function registrarValoracion(req, res) {
 
         if (!validarId(imagen_id)) {
 
-            return res.status(400).json({
-                mensaje: "ID de imagen inválido"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de imagen inválido" })
+                : responderError(req, res, 400, "ID de imagen inválido");
 
         }
 
         if (!validarPuntuacion(puntuacion)) {
 
-            return res.status(400).json({
-                mensaje: "La puntuación debe ser un número entero entre 1 y 5"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "La puntuación debe ser un número entero entre 1 y 5" })
+                : responderError(req, res, 400, "La puntuación debe ser un número entero entre 1 y 5");
 
         }
 
@@ -90,17 +92,17 @@ export async function registrarValoracion(req, res) {
 
         if (!imagen) {
 
-            return res.status(404).json({
-                mensaje: "Imagen no encontrada"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Imagen no encontrada" })
+                : responderError(req, res, 404, "Imagen no encontrada");
 
         }
 
         if (imagen.usuario_id === req.usuario.id) {
 
-            return res.status(403).json({
-                mensaje: "No podés valorar imágenes propias"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(403).json({ mensaje: "No podés valorar imágenes propias" })
+                : responderError(req, res, 403, "No podés valorar imágenes propias");
 
         }
 
@@ -121,9 +123,9 @@ export async function registrarValoracion(req, res) {
 
         if (!valoracion) {
 
-            return res.status(404).json({
-                mensaje: "No se pudo registrar la valoración"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "No se pudo registrar la valoración" })
+                : responderError(req, res, 404, "No se pudo registrar la valoración");
 
         }
 
@@ -145,9 +147,9 @@ export async function registrarValoracion(req, res) {
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al registrar valoración"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al registrar valoración" })
+                : responderError(req, res, 500, "Error al registrar valoración");
 
     }
 

@@ -1,3 +1,5 @@
+import { responderError } from "../middlewares/errorMiddleware.js";
+
 import sharp from "sharp";
 
 import {
@@ -27,9 +29,7 @@ export async function mostrarPerfil(req, res) {
             perfilId > 2147483647
         ) {
 
-            return res.status(400).send(
-                "ID de usuario inválido"
-            );
+            return responderError(req, res, 400, "ID de usuario inválido");
 
         }
 
@@ -37,9 +37,7 @@ export async function mostrarPerfil(req, res) {
 
         if (!perfil) {
 
-            return res.status(404).send(
-                "Usuario no encontrado"
-            );
+            return responderError(req, res, 404, "Usuario no encontrado");
 
         }
 
@@ -86,9 +84,7 @@ export async function mostrarPerfil(req, res) {
 
         console.error(error);
 
-        res.status(500).send(
-            "Error al obtener el perfil"
-        );
+        return responderError(req, res, 500, "Error al obtener el perfil");
 
     }
 
@@ -102,9 +98,7 @@ export async function mostrarEditarPerfil(req, res) {
 
         if (!perfil) {
 
-            return res.status(404).send(
-                "Usuario no encontrado"
-            );
+            return responderError(req, res, 404, "Usuario no encontrado");
 
         }
 
@@ -118,9 +112,7 @@ export async function mostrarEditarPerfil(req, res) {
 
         console.error(error);
 
-        res.status(500).send(
-            "Error al obtener los datos del perfil"
-        );
+        return responderError(req, res, 500, "Error al obtener los datos del perfil");
 
     }
 
@@ -137,9 +129,7 @@ export async function guardarPerfil(req, res) {
 
         if (!perfilActual) {
 
-            return res.status(404).send(
-                "Usuario no encontrado"
-            );
+            return responderError(req, res, 404, "Usuario no encontrado");
 
         }
 
@@ -265,9 +255,7 @@ export async function guardarPerfil(req, res) {
 
         if (!perfilActualizado) {
 
-            return res.status(404).send(
-                "Usuario no encontrado"
-            );
+            return responderError(req, res, 404, "Usuario no encontrado");
 
         }
 
@@ -285,9 +273,7 @@ export async function guardarPerfil(req, res) {
 
         console.error(error);
 
-        res.status(500).send(
-            "Error al actualizar el perfil"
-        );
+        return responderError(req, res, 500, "Error al actualizar el perfil");
 
     }
 

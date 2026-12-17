@@ -1,3 +1,5 @@
+import { responderError } from "../middlewares/errorMiddleware.js";
+
 
 import {
     seguirUsuario,
@@ -36,9 +38,9 @@ export async function seguir(req, res) {
 
         if (!validarId(seguido_id)) {
 
-            return res.status(400).json({
-                mensaje: "ID de usuario inválido"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de usuario inválido" })
+                : responderError(req, res, 400, "ID de usuario inválido");
 
         }
 
@@ -54,17 +56,17 @@ export async function seguir(req, res) {
             accion !== "dejar"
         ) {
 
-            return res.status(400).json({
-                mensaje: "Acción inválida"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "Acción inválida" })
+                : responderError(req, res, 400, "Acción inválida");
 
         }
 
         if (seguidor_id === seguidoId) {
 
-            return res.status(400).json({
-                mensaje: "No podés seguirte a vos mismo"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "No podés seguirte a vos mismo" })
+                : responderError(req, res, 400, "No podés seguirte a vos mismo");
 
         }
 
@@ -77,9 +79,9 @@ export async function seguir(req, res) {
 
             if (!resultado) {
 
-                return res.status(404).json({
-                    mensaje: "Seguimiento no encontrado"
-                });
+                return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Seguimiento no encontrado" })
+                : responderError(req, res, 404, "Seguimiento no encontrado");
 
             }
 
@@ -93,9 +95,9 @@ export async function seguir(req, res) {
 
         if (!usuarioSeguido) {
 
-            return res.status(404).json({
-                mensaje: "Usuario no encontrado"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Usuario no encontrado" })
+                : responderError(req, res, 404, "Usuario no encontrado");
 
         }
 
@@ -117,9 +119,9 @@ export async function seguir(req, res) {
 
             }
 
-            return res.status(404).json({
-                mensaje: "No se pudo registrar el seguimiento"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "No se pudo registrar el seguimiento" })
+                : responderError(req, res, 404, "No se pudo registrar el seguimiento");
 
         }
 
@@ -137,9 +139,9 @@ export async function seguir(req, res) {
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al procesar seguimiento"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al procesar seguimiento" })
+                : responderError(req, res, 500, "Error al procesar seguimiento");
 
     }
 

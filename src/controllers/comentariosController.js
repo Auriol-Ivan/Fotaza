@@ -1,3 +1,5 @@
+import { responderError } from "../middlewares/errorMiddleware.js";
+
 import {
     obtenerComentarios,
     obtenerComentarioPorId,
@@ -70,18 +72,18 @@ export async function registrarComentario(req, res) {
         } = req.body ?? {};
 
         if (!validarId(imagen_id)) {
-            return res.status(400).json({
-                mensaje: "ID de imagen inválido"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de imagen inválido" })
+                : responderError(req, res, 400, "ID de imagen inválido");
         }
 
         const errorValidacion =
             validarTextoComentario(comentario);
 
         if (errorValidacion) {
-            return res.status(400).json({
-                mensaje: errorValidacion
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: errorValidacion })
+                : responderError(req, res, 400, errorValidacion);
         }
 
         const imagen =
@@ -90,15 +92,15 @@ export async function registrarComentario(req, res) {
             );
 
         if (!imagen) {
-            return res.status(404).json({
-                mensaje: "Imagen no encontrada"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Imagen no encontrada" })
+                : responderError(req, res, 404, "Imagen no encontrada");
         }
 
         if (imagen.comentarios_cerrados) {
-            return res.status(403).json({
-                mensaje: "Los comentarios de esta imagen están cerrados"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(403).json({ mensaje: "Los comentarios de esta imagen están cerrados" })
+                : responderError(req, res, 403, "Los comentarios de esta imagen están cerrados");
         }
 
         const nuevoComentario = await crearComentario(
@@ -110,9 +112,9 @@ export async function registrarComentario(req, res) {
         );
 
         if (!nuevoComentario) {
-            return res.status(409).json({
-                mensaje: "La imagen ya no admite comentarios"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(409).json({ mensaje: "La imagen ya no admite comentarios" })
+                : responderError(req, res, 409, "La imagen ya no admite comentarios");
         }
 
         // Generar notificación al autor de la imagen
@@ -131,9 +133,9 @@ export async function registrarComentario(req, res) {
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al crear comentario"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al crear comentario" })
+                : responderError(req, res, 500, "Error al crear comentario");
 
     }
 
@@ -178,9 +180,9 @@ export async function modificarComentario(req, res) {
     try {
 
         if (!validarId(req.params.id)) {
-            return res.status(400).json({
-                mensaje: "ID de comentario inválido"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de comentario inválido" })
+                : responderError(req, res, 400, "ID de comentario inválido");
         }
 
         const id = Number(req.params.id);
@@ -189,15 +191,15 @@ export async function modificarComentario(req, res) {
             await obtenerComentarioPorId(id);
 
         if (!comentario) {
-            return res.status(404).json({
-                mensaje: "Comentario no encontrado"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Comentario no encontrado" })
+                : responderError(req, res, 404, "Comentario no encontrado");
         }
 
         if (comentario.usuario_id !== req.usuario.id) {
-            return res.status(403).json({
-                mensaje: "No podés modificar comentarios ajenos"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(403).json({ mensaje: "No podés modificar comentarios ajenos" })
+                : responderError(req, res, 403, "No podés modificar comentarios ajenos");
         }
 
         const imagen = await obtenerImagenPorId(
@@ -205,15 +207,15 @@ export async function modificarComentario(req, res) {
         );
 
         if (!imagen) {
-            return res.status(404).json({
-                mensaje: "Imagen no encontrada"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Imagen no encontrada" })
+                : responderError(req, res, 404, "Imagen no encontrada");
         }
 
         if (imagen.comentarios_cerrados) {
-            return res.status(403).json({
-                mensaje: "Los comentarios de esta imagen están cerrados"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(403).json({ mensaje: "Los comentarios de esta imagen están cerrados" })
+                : responderError(req, res, 403, "Los comentarios de esta imagen están cerrados");
         }
 
         const textoComentario = req.body?.comentario;
@@ -222,9 +224,9 @@ export async function modificarComentario(req, res) {
             validarTextoComentario(textoComentario);
 
         if (errorValidacion) {
-            return res.status(400).json({
-                mensaje: errorValidacion
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: errorValidacion })
+                : responderError(req, res, 400, errorValidacion);
         }
 
         const comentarioActualizado =
@@ -237,9 +239,9 @@ export async function modificarComentario(req, res) {
             );
 
         if (!comentarioActualizado) {
-            return res.status(409).json({
-                mensaje: "El comentario ya no puede modificarse"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(409).json({ mensaje: "El comentario ya no puede modificarse" })
+                : responderError(req, res, 409, "El comentario ya no puede modificarse");
         }
 
         if (req.method === "POST") {
@@ -251,9 +253,9 @@ export async function modificarComentario(req, res) {
 
         console.error(error);
 
-        res.status(500).json({
-            mensaje: "Error al actualizar comentario"
-        });
+        return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al actualizar comentario" })
+                : responderError(req, res, 500, "Error al actualizar comentario");
 
     }
 
@@ -264,9 +266,9 @@ export async function darDeBajaComentario(req, res) {
     try {
 
         if (!validarId(req.params.id)) {
-            return res.status(400).json({
-                mensaje: "ID de comentario inválido"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de comentario inválido" })
+                : responderError(req, res, 400, "ID de comentario inválido");
         }
 
         const id = Number(req.params.id);
@@ -275,15 +277,15 @@ export async function darDeBajaComentario(req, res) {
             await obtenerComentarioPorId(id);
 
         if (!comentario) {
-            return res.status(404).json({
-                mensaje: "Comentario no encontrado"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Comentario no encontrado" })
+                : responderError(req, res, 404, "Comentario no encontrado");
         }
 
         if (comentario.usuario_id !== req.usuario.id) {
-            return res.status(403).json({
-                mensaje: "No podés eliminar comentarios ajenos"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(403).json({ mensaje: "No podés eliminar comentarios ajenos" })
+                : responderError(req, res, 403, "No podés eliminar comentarios ajenos");
         }
 
         const comentarioEliminado =
@@ -293,9 +295,9 @@ export async function darDeBajaComentario(req, res) {
             );
 
         if (!comentarioEliminado) {
-            return res.status(404).json({
-                mensaje: "Comentario no encontrado"
-            });
+            return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Comentario no encontrado" })
+                : responderError(req, res, 404, "Comentario no encontrado");
         }
 
         if (req.method === "POST") {
@@ -310,9 +312,9 @@ export async function darDeBajaComentario(req, res) {
 
         console.error(error);
 
-        res.status(500).json({
-            mensaje: "Error al eliminar comentario"
-        });
+        return (req.method !== "POST" || req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al eliminar comentario" })
+                : responderError(req, res, 500, "Error al eliminar comentario");
 
     }
 

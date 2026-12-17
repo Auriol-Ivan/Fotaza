@@ -33,6 +33,7 @@ import { obtenerColecciones } from "./src/models/coleccionesModel.js";
 import { mostrarPerfil, mostrarEditarPerfil, guardarPerfil } from "./src/controllers/perfilesController.js";
 import { mostrarRegistro, registrarUsuarioPublico } from "./src/controllers/usuariosController.js";
 import { cargarSesion, requiereAutenticacion } from "./src/middlewares/authMiddleware.js";
+import { responderError, rutaNoEncontrada, manejarError } from "./src/middlewares/errorMiddleware.js";
 
 dotenv.config();
 
@@ -251,9 +252,7 @@ app.get("/", async (req, res) => {
 
         console.error("Error al cargar publicaciones:", error);
 
-        res.status(500).send(
-            "No se pudieron cargar las publicaciones"
-        );
+        return responderError(req, res, 500);
 
     }
 });
@@ -277,7 +276,17 @@ const limitarRegistro = rateLimit({
     limit: 10,
     standardHeaders: true,
     legacyHeaders: false,
-    message: "Demasiados intentos de registro. Intentá nuevamente en 15 minutos."
+
+    handler: (req, res) => {
+
+        return responderError(
+            req,
+            res,
+            429,
+            "Demasiados intentos de registro. Intentá nuevamente en 15 minutos."
+        );
+
+    }
 });
 
 // Mostrar formulario de registro
@@ -296,10 +305,10 @@ app.get("/logout", (req, res) => {
     req.session.destroy((error) => {
 
         if (error) {
+
             console.error("Error al cerrar sesión:", error);
-            return res.status(500).send(
-                "No se pudo cerrar la sesión"
-            );
+
+            return responderError(req, res, 500);
         }
 
         res.clearCookie("fotaza.sid");
@@ -363,8 +372,9 @@ app.get("/buscar", async (req, res) => {
             filtros.autor.length > 100
         ) {
 
-            return res.status(400).send(
-                "Los parámetros de búsqueda son demasiado largos"
+            return responderError(
+                req, res, 400,
+                "Los parámetros de búsqueda son demasiado largos."
             );
 
         }
@@ -373,8 +383,9 @@ app.get("/buscar", async (req, res) => {
             !["todas", "con", "sin"].includes(filtros.copyright)
         ) {
 
-            return res.status(400).send(
-                "Filtro de copyright inválido"
+            return responderError(
+                req, res, 400,
+                "Filtro de copyright inválido."
             );
 
         }
@@ -385,8 +396,9 @@ app.get("/buscar", async (req, res) => {
             filtros.valoracionMinima > 5
         ) {
 
-            return res.status(400).send(
-                "Valoración mínima inválida"
+            return responderError(
+                req, res, 400,
+                "Valoración mínima inválida."
             );
 
         }
@@ -396,8 +408,9 @@ app.get("/buscar", async (req, res) => {
             !validarFecha(filtros.fechaHasta)
         ) {
 
-            return res.status(400).send(
-                "Fecha inválida"
+            return responderError(
+                req, res, 400,
+                "Fecha inválida."
             );
 
         }
@@ -408,8 +421,9 @@ app.get("/buscar", async (req, res) => {
             filtros.fechaDesde > filtros.fechaHasta
         ) {
 
-            return res.status(400).send(
-                "La fecha desde no puede ser posterior a la fecha hasta"
+            return responderError(
+                req, res, 400,
+                "La fecha desde no puede ser posterior a la fecha hasta."
             );
 
         }
@@ -418,8 +432,9 @@ app.get("/buscar", async (req, res) => {
             !["recientes", "antiguas", "valoradas"].includes(filtros.orden)
         ) {
 
-            return res.status(400).send(
-                "Ordenamiento inválido"
+            return responderError(
+                req, res, 400,
+                "Ordenamiento inválido."
             );
 
         }
@@ -445,18 +460,17 @@ app.get("/buscar", async (req, res) => {
             usuarioId: req.usuario?.id ?? null
         });
 
-    } catch (error) {
+        } catch (error) {
 
-        console.error(error);
+        console.error("Error al buscar publicaciones:", error);
 
-        res.status(500).send(
-            "Error al buscar publicaciones"
-        );
+        return responderError(req, res, 500);
 
     }
 
 });
 
+// Procesar inicio de sesión
 // Procesar inicio de sesión
 const limitarLogin = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -464,14 +478,24 @@ const limitarLogin = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     skipSuccessfulRequests: true,
-    message: "Demasiados intentos de inicio de sesión. Intentá nuevamente en 15 minutos."
+
+    handler: (req, res) => {
+
+        return responderError(
+            req,
+            res,
+            429,
+            "Demasiados intentos de inicio de sesión. Intentá nuevamente en 15 minutos."
+        );
+
+    }
 });
 
 app.post("/login", limitarLogin, async (req, res) => {
 
     try {
 
-        const { email, password } = req.body;
+        const { email, password } = req.body || {};
 
         if (
             typeof email !== "string" ||
@@ -479,15 +503,21 @@ app.post("/login", limitarLogin, async (req, res) => {
             !email.trim() ||
             !password
         ) {
-            return res.status(400).send(
-                "Debés ingresar el correo y la contraseña"
+
+            return responderError(
+                req, res, 400,
+                "Debés ingresar el correo y la contraseña."
             );
+
         }
 
         if (Buffer.byteLength(password, "utf8") > 72) {
-            return res.status(401).send(
-                "Correo o contraseña incorrectos"
+
+            return responderError(
+                req, res, 401,
+                "Correo o contraseña incorrectos."
             );
+
         }
 
         const usuario = await obtenerUsuarioPorEmail(
@@ -495,9 +525,12 @@ app.post("/login", limitarLogin, async (req, res) => {
         );
 
         if (!usuario) {
-            return res.status(401).send(
-                "Correo o contraseña incorrectos"
+
+            return responderError(
+                req, res, 401,
+                "Correo o contraseña incorrectos."
             );
+
         }
 
         const passwordValida = await bcrypt.compare(
@@ -506,19 +539,22 @@ app.post("/login", limitarLogin, async (req, res) => {
         );
 
         if (!passwordValida) {
-            return res.status(401).send(
-                "Correo o contraseña incorrectos"
+
+            return responderError(
+                req, res, 401,
+                "Correo o contraseña incorrectos."
             );
+
         }
 
         req.session.regenerate((error) => {
 
             if (error) {
+
                 console.error("Error al regenerar sesión:", error);
 
-                return res.status(500).send(
-                    "No se pudo iniciar sesión"
-                );
+                return responderError(req, res, 500);
+
             }
 
             req.session.usuarioId = usuario.id;
@@ -526,16 +562,17 @@ app.post("/login", limitarLogin, async (req, res) => {
             req.session.rolId = usuario.rol_id;
 
             res.redirect("/");
+
         });
 
     } catch (error) {
 
         console.error("Error al iniciar sesión:", error);
 
-        res.status(500).send(
-            "Ocurrió un error al iniciar sesión"
-        );
+        return responderError(req, res, 500);
+
     }
+
 });
 
 // Editar perfil personal
@@ -558,6 +595,12 @@ app.get(
     "/perfiles/:id",
     mostrarPerfil
 );
+
+// Gestionar rutas inexistentes
+app.use(rutaNoEncontrada);
+
+// Gestionar excepciones no controladas
+app.use(manejarError);
 
 // Servidor
 app.listen(PORT, () => {

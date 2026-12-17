@@ -4,6 +4,26 @@ import {
     contarNotificacionesNoLeidas
 } from "../models/notificacionesModel.js";
 
+import {
+    responderError
+} from "./errorMiddleware.js";
+
+
+function responderErrorAutenticacion(req, res, codigo, mensaje) {
+
+    // Conservar el formato original de las respuestas JSON.
+    if (req.accepts(["html", "json"]) === "json") {
+
+        return res.status(codigo).json({
+            mensaje
+        });
+
+    }
+
+    return responderError(req, res, codigo, mensaje);
+
+}
+
 
 export async function cargarSesion(req, res, next) {
 
@@ -35,9 +55,7 @@ export async function cargarSesion(req, res, next) {
 
                     console.error(error);
 
-                    return res.status(500).send(
-                        "No se pudo eliminar la sesión inválida"
-                    );
+                    return responderError(req, res, 500);
 
                 }
 
@@ -77,9 +95,7 @@ export async function cargarSesion(req, res, next) {
 
         console.error("Error al cargar sesión:", error);
 
-        return res.status(500).send(
-            "No se pudo verificar la sesión"
-        );
+        return responderError(req, res, 500);
 
     }
 
@@ -90,9 +106,12 @@ export function requiereAutenticacion(req, res, next) {
 
     if (!req.usuario) {
 
-        return res.status(401).json({
-            mensaje: "Debés iniciar sesión"
-        });
+        return responderErrorAutenticacion(
+            req,
+            res,
+            401,
+            "Debés iniciar sesión para acceder a este contenido."
+        );
 
     }
 
@@ -107,17 +126,23 @@ export function requiereRol(...rolesPermitidos) {
 
         if (!req.usuario) {
 
-            return res.status(401).json({
-                mensaje: "Debés iniciar sesión"
-            });
+            return responderErrorAutenticacion(
+                req,
+                res,
+                401,
+                "Debés iniciar sesión para acceder a este contenido."
+            );
 
         }
 
         if (!rolesPermitidos.includes(req.usuario.rol_id)) {
 
-            return res.status(403).json({
-                mensaje: "No tenés permisos para realizar esta operación"
-            });
+            return responderErrorAutenticacion(
+                req,
+                res,
+                403,
+                "No tenés permisos para realizar esta operación."
+            );
 
         }
 

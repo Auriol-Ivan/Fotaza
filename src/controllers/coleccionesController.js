@@ -1,3 +1,5 @@
+import { responderError } from "../middlewares/errorMiddleware.js";
+
 import {
     crearColeccion,
     obtenerColecciones,
@@ -59,9 +61,9 @@ export async function mostrarColecciones(req, res) {
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al obtener las colecciones"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al obtener las colecciones" })
+                : responderError(req, res, 500, "Error al obtener las colecciones");
 
     }
 
@@ -76,9 +78,9 @@ export async function mostrarColeccion(req, res) {
 
         if (!validarId(id)) {
 
-            return res.status(400).json({
-                mensaje: "ID de colección inválido"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de colección inválido" })
+                : responderError(req, res, 400, "ID de colección inválido");
 
         }
 
@@ -92,9 +94,9 @@ export async function mostrarColeccion(req, res) {
 
         if (!coleccion) {
 
-            return res.status(404).json({
-                mensaje: "Colección no encontrada"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Colección no encontrada" })
+                : responderError(req, res, 404, "Colección no encontrada");
 
         }
 
@@ -123,9 +125,9 @@ export async function mostrarColeccion(req, res) {
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al obtener la colección"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al obtener la colección" })
+                : responderError(req, res, 500, "Error al obtener la colección");
 
     }
 
@@ -139,9 +141,9 @@ export async function registrarColeccion(req, res) {
 
         if (!validarNombre(nombre)) {
 
-            return res.status(400).json({
-                mensaje: "El nombre debe tener entre 1 y 100 caracteres"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "El nombre debe tener entre 1 y 100 caracteres" })
+                : responderError(req, res, 400, "El nombre debe tener entre 1 y 100 caracteres");
 
         }
 
@@ -152,9 +154,9 @@ export async function registrarColeccion(req, res) {
 
         if (!coleccion) {
 
-            return res.status(409).json({
-                mensaje: "Ya tenés una colección con ese nombre"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(409).json({ mensaje: "Ya tenés una colección con ese nombre" })
+                : responderError(req, res, 409, "Ya tenés una colección con ese nombre");
 
         }
 
@@ -164,9 +166,9 @@ export async function registrarColeccion(req, res) {
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al crear la colección"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al crear la colección" })
+                : responderError(req, res, 500, "Error al crear la colección");
 
     }
 
@@ -182,17 +184,17 @@ export async function modificarColeccion(req, res) {
 
         if (!validarId(id)) {
 
-            return res.status(400).json({
-                mensaje: "ID de colección inválido"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de colección inválido" })
+                : responderError(req, res, 400, "ID de colección inválido");
 
         }
 
         if (!validarNombre(nombre)) {
 
-            return res.status(400).json({
-                mensaje: "El nombre debe tener entre 1 y 100 caracteres"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "El nombre debe tener entre 1 y 100 caracteres" })
+                : responderError(req, res, 400, "El nombre debe tener entre 1 y 100 caracteres");
 
         }
 
@@ -204,9 +206,9 @@ export async function modificarColeccion(req, res) {
 
         if (!coleccion) {
 
-            return res.status(404).json({
-                mensaje: "Colección no encontrada"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Colección no encontrada" })
+                : responderError(req, res, 404, "Colección no encontrada");
 
         }
 
@@ -216,17 +218,17 @@ export async function modificarColeccion(req, res) {
 
         if (error.code === "23505") {
 
-            return res.status(409).json({
-                mensaje: "Ya tenés una colección con ese nombre"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(409).json({ mensaje: "Ya tenés una colección con ese nombre" })
+                : responderError(req, res, 409, "Ya tenés una colección con ese nombre");
 
         }
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al modificar la colección"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al modificar la colección" })
+                : responderError(req, res, 500, "Error al modificar la colección");
 
     }
 
@@ -241,9 +243,9 @@ export async function borrarColeccion(req, res) {
 
         if (!validarId(id)) {
 
-            return res.status(400).json({
-                mensaje: "ID de colección inválido"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de colección inválido" })
+                : responderError(req, res, 400, "ID de colección inválido");
 
         }
 
@@ -254,9 +256,9 @@ export async function borrarColeccion(req, res) {
 
         if (!coleccion) {
 
-            return res.status(404).json({
-                mensaje: "Colección no encontrada"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Colección no encontrada" })
+                : responderError(req, res, 404, "Colección no encontrada");
 
         }
 
@@ -266,9 +268,9 @@ export async function borrarColeccion(req, res) {
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al eliminar la colección"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al eliminar la colección" })
+                : responderError(req, res, 500, "Error al eliminar la colección");
 
     }
 
@@ -290,9 +292,9 @@ export async function guardarPublicacionEnColeccion(req, res) {
             !validarId(publicacion_id)
         ) {
 
-            return res.status(400).json({
-                mensaje: "ID de colección o publicación inválido"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de colección o publicación inválido" })
+                : responderError(req, res, 400, "ID de colección o publicación inválido");
 
         }
 
@@ -307,9 +309,9 @@ export async function guardarPublicacionEnColeccion(req, res) {
 
         if (!coleccion) {
 
-            return res.status(404).json({
-                mensaje: "Colección no encontrada"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Colección no encontrada" })
+                : responderError(req, res, 404, "Colección no encontrada");
 
         }
 
@@ -329,9 +331,9 @@ export async function guardarPublicacionEnColeccion(req, res) {
 
             if (!existente) {
 
-                return res.status(404).json({
-                    mensaje: "Publicación no disponible"
-                });
+                return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Publicación no disponible" })
+                : responderError(req, res, 404, "Publicación no disponible");
 
             }
 
@@ -347,9 +349,9 @@ export async function guardarPublicacionEnColeccion(req, res) {
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al guardar la publicación en la colección"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al guardar la publicación en la colección" })
+                : responderError(req, res, 500, "Error al guardar la publicación en la colección");
 
     }
 
@@ -368,9 +370,9 @@ export async function retirarPublicacionDeColeccion(req, res) {
             !validarId(publicacion_id)
         ) {
 
-            return res.status(400).json({
-                mensaje: "ID de colección o publicación inválido"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de colección o publicación inválido" })
+                : responderError(req, res, 400, "ID de colección o publicación inválido");
 
         }
 
@@ -382,9 +384,9 @@ export async function retirarPublicacionDeColeccion(req, res) {
 
         if (!resultado) {
 
-            return res.status(404).json({
-                mensaje: "Publicación no encontrada en la colección"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Publicación no encontrada en la colección" })
+                : responderError(req, res, 404, "Publicación no encontrada en la colección");
 
         }
 
@@ -394,9 +396,9 @@ export async function retirarPublicacionDeColeccion(req, res) {
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al quitar la publicación de la colección"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al quitar la publicación de la colección" })
+                : responderError(req, res, 500, "Error al quitar la publicación de la colección");
 
     }
 

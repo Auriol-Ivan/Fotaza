@@ -1,3 +1,5 @@
+import { responderError } from "../middlewares/errorMiddleware.js";
+
 import {
     obtenerNotificaciones,
     marcarNotificacionComoLeida,
@@ -41,9 +43,9 @@ export async function mostrarNotificaciones(req, res) {
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al obtener las notificaciones"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al obtener las notificaciones" })
+                : responderError(req, res, 500, "Error al obtener las notificaciones");
 
     }
 
@@ -58,9 +60,9 @@ export async function marcarComoLeida(req, res) {
 
         if (!validarId(id)) {
 
-            return res.status(400).json({
-                mensaje: "ID de notificación inválido"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(400).json({ mensaje: "ID de notificación inválido" })
+                : responderError(req, res, 400, "ID de notificación inválido");
 
         }
 
@@ -71,9 +73,9 @@ export async function marcarComoLeida(req, res) {
 
         if (!notificacion) {
 
-            return res.status(404).json({
-                mensaje: "Notificación no encontrada"
-            });
+            return (req.accepts(["html", "json"]) === "json")
+                ? res.status(404).json({ mensaje: "Notificación no encontrada" })
+                : responderError(req, res, 404, "Notificación no encontrada");
 
         }
 
@@ -83,9 +85,9 @@ export async function marcarComoLeida(req, res) {
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al marcar la notificación como leída"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al marcar la notificación como leída" })
+                : responderError(req, res, 500, "Error al marcar la notificación como leída");
 
     }
 
@@ -106,9 +108,9 @@ export async function marcarTodasLeidas(req, res) {
 
         console.error(error);
 
-        return res.status(500).json({
-            mensaje: "Error al marcar las notificaciones como leídas"
-        });
+        return (req.accepts(["html", "json"]) === "json")
+                ? res.status(500).json({ mensaje: "Error al marcar las notificaciones como leídas" })
+                : responderError(req, res, 500, "Error al marcar las notificaciones como leídas");
 
     }
 
