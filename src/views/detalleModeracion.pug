@@ -110,7 +110,8 @@ block contenido
 
 
     //- Fotografías y sus respectivas denuncias
-    each denunciasImagen, imagenId in denunciasPorImagen
+    each grupo in Array.from(denunciasPorImagen.entries())
+        - const [imagenId, denunciasImagen] = grupo
 
         - const imagen = denunciasImagen[0]
 
