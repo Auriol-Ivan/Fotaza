@@ -1,0 +1,155 @@
+extends login
+
+block formularioAcceso
+
+    .formulario-login
+
+        span.codigo-seccion 00 / Registro
+
+        h2.titulo-pagina.mt-3.mb-2 Tu mirada empieza acá.
+
+        p.text-muted.mb-4
+
+            | Creá tu cuenta y encontrá tu lugar en la comunidad fotográfica.
+
+        if errores.length > 0
+
+            .alert.alert-danger(role="alert")
+
+                strong Revisá los datos ingresados.
+
+                ul.mb-0.mt-2
+
+                    each error in errores
+
+                        li= error
+
+        .panel-fotaza
+
+            .panel-titulo.mb-4
+
+                .d-flex.align-items-center.gap-3
+
+                    i.bi.bi-person-plus.fs-2.texto-cobre
+
+                    div
+
+                        h5.mb-1 Crear cuenta
+
+                        span.texto-tecnico.text-muted TU NUEVO ESPACIO CREATIVO
+
+            form(action="/registro" method="POST")
+
+                .mb-3
+
+                    label.form-label(for="nombre") Nombre
+
+                    .input-group
+
+                        span.input-group-text
+
+                            i.bi.bi-person
+
+                        input#nombre.form-control(
+                            type="text"
+                            name="nombre"
+                            value=datos.nombre || ""
+                            autocomplete="name"
+                            placeholder="Tu nombre"
+                            maxlength="100"
+                            required
+                        )
+
+                .mb-3
+
+                    label.form-label(for="email") Correo electrónico
+
+                    .input-group
+
+                        span.input-group-text
+
+                            i.bi.bi-envelope
+
+                        input#email.form-control(
+                            type="email"
+                            name="email"
+                            value=datos.email || ""
+                            autocomplete="email"
+                            placeholder="nombre@correo.com"
+                            maxlength="254"
+                            required
+                        )
+
+                .mb-3
+
+                    label.form-label(for="password") Contraseña
+
+                    .input-group
+
+                        span.input-group-text
+
+                            i.bi.bi-lock
+
+                        input#password.form-control(
+                            type="password"
+                            name="password"
+                            autocomplete="new-password"
+                            placeholder="Elegí una contraseña"
+                            minlength="8"
+                            maxlength="72"
+                            required
+                        )
+
+                    .form-text Mínimo 8 caracteres.
+
+                .mb-4
+
+                    label.form-label(for="confirmarPassword")
+
+                        | Confirmar contraseña
+
+                    .input-group
+
+                        span.input-group-text
+
+                            i.bi.bi-shield-lock
+
+                        input#confirmarPassword.form-control(
+                            type="password"
+                            name="confirmarPassword"
+                            autocomplete="new-password"
+                            placeholder="Repetí tu contraseña"
+                            minlength="8"
+                            maxlength="72"
+                            required
+                        )
+
+                button.btn.btn-primary.w-100.py-2(
+                    type="submit"
+                )
+
+                    i.bi.bi-person-plus.me-2
+
+                    | Crear cuenta
+
+        .text-center.mt-4
+
+            p.small.text-muted ¿Ya formás parte de Fotaza?
+
+            a.btn.btn-outline-primary.w-100(href="/login")
+
+                i.bi.bi-box-arrow-in-right.me-2
+
+                | Iniciar sesión
+
+        .text-center.mt-3
+
+            a.text-muted.small(href="/")
+
+                | Continuar como visitante
+
+        .text-center.mt-5
+
+            span.texto-tecnico.text-muted
+
+                | FOTAZA / COMUNIDAD FOTOGRÁFICA

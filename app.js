@@ -31,6 +31,7 @@ import { obtenerMotivosDenuncia } from "./src/models/denunciasComentariosModel.j
 import { obtenerIdsFavoritos } from "./src/models/favoritosModel.js";
 import { obtenerColecciones } from "./src/models/coleccionesModel.js";
 import { mostrarPerfil, mostrarEditarPerfil, guardarPerfil } from "./src/controllers/perfilesController.js";
+import { mostrarRegistro, registrarUsuarioPublico } from "./src/controllers/usuariosController.js";
 import { cargarSesion, requiereAutenticacion } from "./src/middlewares/authMiddleware.js";
 
 dotenv.config();
@@ -259,8 +260,35 @@ app.get("/", async (req, res) => {
 
 // Mostrar formulario de inicio de sesión
 app.get("/login", (req, res) => {
-    res.render("login");
+
+    if (req.usuario) {
+        return res.redirect("/");
+    }
+
+    res.render("login", {
+        registroExitoso: req.query.registro === "exitoso"
+    });
+
 });
+
+// Limitar intentos de registro
+const limitarRegistro = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: "Demasiados intentos de registro. Intentá nuevamente en 15 minutos."
+});
+
+// Mostrar formulario de registro
+app.get("/registro", mostrarRegistro);
+
+// Procesar registro de nuevos usuarios
+app.post(
+    "/registro",
+    limitarRegistro,
+    registrarUsuarioPublico
+);
 
 // Cerrar sesión
 app.get("/logout", (req, res) => {

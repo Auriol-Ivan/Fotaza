@@ -4,6 +4,7 @@ import {
     obtenerUsuarioPorId,
     actualizarUsuario,
     eliminarUsuario,
+    existeEmail
 } from "../models/usuariosModel.js";
 
 function validarId(id) {
@@ -320,6 +321,110 @@ export async function darDeBajaUsuario(req, res) {
         res.status(500).json({
             mensaje: "Error al eliminar usuario"
         });
+
+    }
+}
+
+export function mostrarRegistro(req, res) {
+
+    if (req.usuario) {
+        return res.redirect("/");
+    }
+
+    res.render("registro", {
+        tituloPagina: "Crear cuenta",
+        datos: {},
+        errores: []
+    });
+}
+
+export async function registrarUsuarioPublico(req, res) {
+
+    if (req.usuario) {
+        return res.redirect("/");
+    }
+
+    const usuario = {
+        nombre: typeof req.body.nombre === "string"
+            ? req.body.nombre.trim()
+            : "",
+        email: typeof req.body.email === "string"
+            ? req.body.email.trim().toLowerCase()
+            : "",
+        password: req.body.password,
+        foto_perfil: null,
+        biografia: null,
+        rol_id: 1
+    };
+
+    const datos = {
+        nombre: usuario.nombre,
+        email: usuario.email
+    };
+
+    function mostrarErrores(errores, estado = 400) {
+
+        return res.status(estado).render("registro", {
+            tituloPagina: "Crear cuenta",
+            datos,
+            errores
+        });
+
+    }
+
+    try {
+
+        const errores = validarDatosUsuario(usuario, true);
+
+        if ([...usuario.nombre].length > 100) {
+            errores.push(
+                "El nombre no puede superar los 100 caracteres"
+            );
+        }
+
+        if (usuario.email.length > 254) {
+            errores.push(
+                "El correo electrónico es demasiado largo"
+            );
+        }
+
+        if (usuario.password !== req.body.confirmarPassword) {
+            errores.push("Las contraseñas no coinciden");
+        }
+
+        if (errores.length > 0) {
+            return mostrarErrores(errores);
+        }
+
+        if (await existeEmail(usuario.email)) {
+
+            return mostrarErrores([
+                "El correo electrónico ya está registrado"
+            ], 409);
+
+        }
+
+        await crearUsuario(
+            prepararDatosUsuario(usuario)
+        );
+
+        return res.redirect(303, "/login?registro=exitoso");
+
+    } catch (error) {
+
+        if (error.code === "23505") {
+
+            return mostrarErrores([
+                "El correo electrónico ya está registrado"
+            ], 409);
+
+        }
+
+        console.error(error);
+
+        return mostrarErrores([
+            "No se pudo crear la cuenta. Intentá nuevamente."
+        ], 500);
 
     }
 }

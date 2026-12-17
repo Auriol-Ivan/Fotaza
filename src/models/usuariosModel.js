@@ -168,3 +168,17 @@ export async function actualizarPerfil(id, perfil) {
 
     return resultado.rows[0];
 }
+
+export async function existeEmail(email) {
+
+    const resultado = await pool.query(
+        `SELECT EXISTS (
+            SELECT 1
+            FROM usuarios
+            WHERE LOWER(email) = LOWER($1)
+        ) AS existe`,
+        [email]
+    );
+
+    return resultado.rows[0].existe;
+}

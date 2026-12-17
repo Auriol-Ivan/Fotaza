@@ -117,102 +117,118 @@ block contenido
         //- Formulario de acceso
         section.acceso-login
 
-            .formulario-login
+            block formularioAcceso
 
-                span.codigo-seccion 00 / Acceso
+                .formulario-login
 
-                h2.titulo-pagina.mt-3.mb-2 Bienvenido a Fotaza.
+                    span.codigo-seccion 00 / Acceso
 
-                p.text-muted.mb-4
+                    h2.titulo-pagina.mt-3.mb-2 Bienvenido a Fotaza.
 
-                    | Iniciá sesión para formar parte de la comunidad.
+                    p.text-muted.mb-4
 
+                        | Iniciá sesión para formar parte de la comunidad.
 
-                .panel-fotaza
+                    if registroExitoso
 
-                    .panel-titulo.mb-4
+                        .alert.alert-success(role="alert")
 
-                        .d-flex.align-items-center.gap-3
+                            i.bi.bi-check-circle.me-2
 
-                            i.bi.bi-person-circle.fs-2.texto-cobre
+                            | Tu cuenta se creó correctamente. Ya podés iniciar sesión.
 
-                            div
+                    .panel-fotaza
 
-                                h5.mb-1 Iniciar sesión
+                        .panel-titulo.mb-4
 
-                                span.texto-tecnico.text-muted ACCESO A TU ESPACIO
+                            .d-flex.align-items-center.gap-3
 
+                                i.bi.bi-person-circle.fs-2.texto-cobre
 
-                    form(action="/login" method="POST")
+                                div
 
-                        .mb-4
+                                    h5.mb-1 Iniciar sesión
 
-                            label.form-label(for="email")
+                                    span.texto-tecnico.text-muted ACCESO A TU ESPACIO
 
-                                | Correo electrónico
+                        form(action="/login" method="POST")
 
-                            .input-group
+                            .mb-4
 
-                                span.input-group-text
+                                label.form-label(for="email")
 
-                                    i.bi.bi-envelope
+                                    | Correo electrónico
 
-                                input#email.form-control(
-                                    type="email"
-                                    name="email"
-                                    autocomplete="username"
-                                    placeholder="nombre@correo.com"
-                                    required
-                                )
+                                .input-group
 
+                                    span.input-group-text
 
-                        .mb-4
+                                        i.bi.bi-envelope
 
-                            label.form-label(for="password")
+                                    input#email.form-control(
+                                        type="email"
+                                        name="email"
+                                        autocomplete="username"
+                                        placeholder="nombre@correo.com"
+                                        required
+                                    )
 
-                                | Contraseña
+                            .mb-4
 
-                            .input-group
+                                label.form-label(for="password")
 
-                                span.input-group-text
+                                    | Contraseña
 
-                                    i.bi.bi-lock
+                                .input-group
 
-                                input#password.form-control(
-                                    type="password"
-                                    name="password"
-                                    autocomplete="current-password"
-                                    placeholder="Ingresá tu contraseña"
-                                    required
-                                )
+                                    span.input-group-text
 
+                                        i.bi.bi-lock
 
-                        button.btn.btn-primary.w-100.py-2(
-                            type="submit"
+                                    input#password.form-control(
+                                        type="password"
+                                        name="password"
+                                        autocomplete="current-password"
+                                        placeholder="Ingresá tu contraseña"
+                                        required
+                                    )
+
+                            button.btn.btn-primary.w-100.py-2(
+                                type="submit"
+                            )
+
+                                i.bi.bi-box-arrow-in-right.me-2
+
+                                | Ingresar
+
+                    .text-center.mt-4
+
+                        p.small.text-muted ¿Todavía no tenés una cuenta?
+
+                        a.btn.btn-outline-primary.w-100(
+                            href="/registro"
                         )
 
-                            i.bi.bi-box-arrow-in-right.me-2
+                            i.bi.bi-person-plus.me-2
 
-                            | Ingresar
+                            | Crear cuenta
 
+                    .text-center.mt-4
 
-                .text-center.mt-4
+                        p.small.text-muted
 
-                    p.small.text-muted
+                            | ¿Preferís explorar sin iniciar sesión?
 
-                        | ¿Preferís explorar sin iniciar sesión?
+                        a.btn.btn-outline-secondary.w-100(
+                            href="/"
+                        )
 
-                    a.btn.btn-outline-secondary.w-100(
-                        href="/"
-                    )
+                            i.bi.bi-grid.me-2
 
-                        i.bi.bi-grid.me-2
+                            | Continuar como visitante
 
-                        | Continuar como visitante
+                    .text-center.mt-5
 
+                        span.texto-tecnico.text-muted
 
-                .text-center.mt-5
-
-                    span.texto-tecnico.text-muted
-
-                        | FOTAZA / COMUNIDAD FOTOGRÁFICA
+                            | FOTAZA / COMUNIDAD FOTOGRÁFICA
