@@ -37,6 +37,12 @@ html
                 
             br
 
+            a(href="/notificaciones")
+                | Notificaciones
+                if notificacionesNoLeidas > 0
+                    strong(style="color: red;")  (#{notificacionesNoLeidas})
+            br
+
             a(href="/logout")
                 | Cerrar sesión
 

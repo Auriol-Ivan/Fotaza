@@ -11,6 +11,10 @@ import {
     obtenerUsuarioPorId
 } from "../models/usuariosModel.js";
 
+import {
+    crearNotificacion
+} from "../models/notificacionesModel.js";
+
 function validarId(id) {
 
     return (
@@ -109,7 +113,7 @@ export async function seguir(req, res) {
 
             if (seguimiento) {
 
-                 return res.redirect(destino);
+                return res.redirect(destino);
 
             }
 
@@ -119,13 +123,21 @@ export async function seguir(req, res) {
 
         }
 
-        res.redirect(destino);
+        // Notificar al usuario sobre su nuevo seguidor
+        await crearNotificacion(
+            seguidoId,
+            seguidor_id,
+            "seguidor",
+            "Comenzó a seguirte."
+        );
+
+        return res.redirect(destino);
 
     } catch (error) {
 
         console.error(error);
 
-        res.status(500).json({
+        return res.status(500).json({
             mensaje: "Error al procesar seguimiento"
         });
 

@@ -15,6 +15,10 @@ import {
     obtenerImagenPorId
 } from "../models/imagenesModel.js";
 
+import {
+    crearNotificacion
+} from "../models/notificacionesModel.js";
+
 function validarId(valor) {
     if (typeof valor !== "string" && typeof valor !== "number") {
         return false;
@@ -53,7 +57,14 @@ export async function registrarInteres(req, res) {
 
         let interes = await crearInteres(imagenId, usuarioId);
 
-        if (!interes) {
+        if (interes) {
+            await crearNotificacion(
+                imagen.usuario_id,
+                usuarioId,
+                "interes",
+                "Está interesado en adquirir una de tus imágenes."
+            );
+        } else {
             interes = await obtenerInteresPorUsuarioEImagen(
                 usuarioId,
                 imagenId

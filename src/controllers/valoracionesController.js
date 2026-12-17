@@ -3,12 +3,17 @@ import {
     obtenerValoracionPorId,
     crearValoracion,
     actualizarValoracion,
-    eliminarValoracion
+    eliminarValoracion,
+    obtenerValoracionPorUsuarioEImagen
 } from "../models/valoracionesModel.js";
 
 import {
     obtenerImagenPorId
 } from "../models/imagenesModel.js";
+
+import {
+    crearNotificacion
+} from "../models/notificacionesModel.js";
 
 
 function validarId(id) {
@@ -99,6 +104,13 @@ export async function registrarValoracion(req, res) {
 
         }
 
+        // Comprobar si el usuario ya había valorado la imagen
+        const valoracionExistente =
+            await obtenerValoracionPorUsuarioEImagen(
+                req.usuario.id,
+                Number(imagen_id)
+            );
+
         const valoracion = await crearValoracion(
             {
                 imagen_id: Number(imagen_id),
@@ -115,13 +127,25 @@ export async function registrarValoracion(req, res) {
 
         }
 
-        res.redirect("/");
+        // Notificar únicamente si es una valoración nueva
+        if (!valoracionExistente) {
+
+            await crearNotificacion(
+                imagen.usuario_id,
+                req.usuario.id,
+                "valoracion",
+                `Valoró una de tus imágenes con ${Number(puntuacion)}/5.`
+            );
+
+        }
+
+        return res.redirect("/");
 
     } catch (error) {
 
         console.error(error);
 
-        res.status(500).json({
+        return res.status(500).json({
             mensaje: "Error al registrar valoración"
         });
 

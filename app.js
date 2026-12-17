@@ -13,6 +13,7 @@ import etiquetasRoutes from "./src/routes/etiquetasRoutes.js";
 import denunciasComentariosRoutes from "./src/routes/denunciasComentariosRoutes.js";
 import denunciasRoutes from "./src/routes/denunciasRoutes.js";
 import interesesRoutes from "./src/routes/interesesRoutes.js";
+import notificacionesRoutes from "./src/routes/notificacionesRoutes.js";
 import { rateLimit } from "express-rate-limit";
 import {
     obtenerPublicaciones,
@@ -24,6 +25,7 @@ import { obtenerUsuarioPorEmail, obtenerUsuarioPorId } from "./src/models/usuari
 import { obtenerComentariosPorImagen } from "./src/models/comentariosModel.js";
 import { existeSeguimiento } from "./src/models/seguidoresModel.js";
 import { obtenerMotivosDenuncia } from "./src/models/denunciasComentariosModel.js";
+import { contarNotificacionesNoLeidas } from "./src/models/notificacionesModel.js";
 import { mostrarPerfil } from "./src/controllers/perfilesController.js";
 
 dotenv.config();
@@ -61,6 +63,8 @@ app.use(
 app.use("/", denunciasRoutes);
 
 app.use("/", interesesRoutes);
+
+app.use("/", notificacionesRoutes);
 
 async function validarSesionWeb(req, res, next) {
 
@@ -128,6 +132,10 @@ app.get("/", validarSesionWeb, async (req, res) => {
 
         const autenticado = !!req.usuario;
 
+        const notificacionesNoLeidas = autenticado
+            ? await contarNotificacionesNoLeidas(req.usuario.id)
+            : 0;
+
         const motivosDenuncia = autenticado
             ? await obtenerMotivosDenuncia()
             : [];
@@ -190,7 +198,8 @@ app.get("/", validarSesionWeb, async (req, res) => {
             usuarioId: req.usuario?.id ?? null,
             rolId: req.usuario?.rol_id ?? null,
             motivosDenuncia,
-            soloSeguidos
+            soloSeguidos,
+            notificacionesNoLeidas
         });
 
     } catch (error) {

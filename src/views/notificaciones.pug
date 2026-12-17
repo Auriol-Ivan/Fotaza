@@ -1,0 +1,69 @@
+doctype html
+html(lang="es")
+    head
+        meta(charset="UTF-8")
+        title Notificaciones - Fotaza
+
+    body
+
+        h1 Notificaciones
+
+        p Usuario: #{usuario}
+
+        a(href="/") Volver al inicio
+
+        hr
+
+        if notificaciones.length === 0
+
+            p No tenés notificaciones.
+
+        else
+
+            if notificaciones.some(n => !n.leida)
+
+                form(action="/notificaciones/leer-todas" method="POST")
+                    button(type="submit") Marcar todas como leídas
+
+            each notificacion in notificaciones
+
+                div(style=`border: 1px solid #ccc; padding: 15px; margin: 15px 0; background-color: ${notificacion.leida ? "#ffffff" : "#e8f0fe"};`)
+
+                    case notificacion.tipo
+
+                        when "comentario"
+                            h3 Nuevo comentario
+
+                        when "valoracion"
+                            h3 Nueva valoración
+
+                        when "interes"
+                            h3 Nuevo interés
+
+                        when "seguidor"
+                            h3 Nuevo seguidor
+
+                        default
+                            h3 Notificación
+
+                    if notificacion.actor_id && notificacion.actor
+                        a(href=`/perfiles/${notificacion.actor_id}`)
+                            strong= notificacion.actor
+
+                    p= notificacion.mensaje
+
+                    if notificacion.fecha
+                        p
+                            small= new Date(notificacion.fecha).toLocaleString("es-AR")
+
+                    if notificacion.leida
+
+                        small Leída
+
+                    else
+
+                        p
+                            strong Sin leer
+
+                        form(action=`/notificaciones/${notificacion.id}/leer` method="POST")
+                            button(type="submit") Marcar como leída

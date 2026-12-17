@@ -10,6 +10,10 @@ import {
     obtenerImagenPorId
 } from "../models/imagenesModel.js";
 
+import {
+    crearNotificacion
+} from "../models/notificacionesModel.js";
+
 function validarId(id) {
     return (
         typeof id === "number" ||
@@ -111,13 +115,23 @@ export async function registrarComentario(req, res) {
             });
         }
 
-        res.redirect("/");
+        // Generar notificación al autor de la imagen
+        if (imagen.usuario_id !== req.usuario.id) {
+            await crearNotificacion(
+                imagen.usuario_id,
+                req.usuario.id,
+                "comentario",
+                "Comentó una de tus imágenes."
+            );
+        }
+
+        return res.redirect("/");
 
     } catch (error) {
 
         console.error(error);
 
-        res.status(500).json({
+        return res.status(500).json({
             mensaje: "Error al crear comentario"
         });
 
