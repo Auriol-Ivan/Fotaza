@@ -1,69 +1,205 @@
-doctype html
-html(lang="es")
-    head
-        meta(charset="UTF-8")
-        title Notificaciones - Fotaza
+extends layout
 
-    body
+block contenido
 
-        h1 Notificaciones
+    - const cantidadSinLeer = notificaciones.filter(n => !n.leida).length
 
-        p Usuario: #{usuario}
+    .encabezado-seccion
 
-        a(href="/") Volver al inicio
+        div
 
-        hr
+            span.codigo-seccion 02 / Mi espacio / Notificaciones
 
-        if notificaciones.length === 0
+            h1.titulo-pagina Ecos de tu mirada.
 
-            p No tenés notificaciones.
+            p.subtitulo-pagina Descubrí cómo interactúa la comunidad con tus fotografías.
 
-        else
+        a.btn.btn-outline-secondary.flex-shrink-0(href="/")
 
-            if notificaciones.some(n => !n.leida)
+            i.bi.bi-arrow-left.me-2
 
-                form(action="/notificaciones/leer-todas" method="POST")
-                    button(type="submit") Marcar todas como leídas
+            | Volver a la galería
+
+
+    //- Resumen de actividad
+    .panel-fotaza.mb-4
+
+        .d-flex.align-items-center.gap-4
+
+            i.bi.bi-bell.display-5.texto-cobre
+
+            .flex-grow-1
+
+                span.codigo-seccion Registro de actividad
+
+                .d-flex.align-items-center.flex-wrap.gap-5.mt-3
+
+                    div
+
+                        h3.texto-cobre.mb-1
+
+                            = String(cantidadSinLeer).padStart(2, "0")
+
+                        span.texto-tecnico.text-muted SIN LEER
+
+                    div
+
+                        h3.mb-1
+
+                            = String(notificaciones.length - cantidadSinLeer).padStart(2, "0")
+
+                        span.texto-tecnico.text-muted LEÍDAS
+
+                    div
+
+                        h3.mb-1
+
+                            = String(notificaciones.length).padStart(2, "0")
+
+                        span.texto-tecnico.text-muted TOTAL
+
+
+            if cantidadSinLeer > 0
+
+                form(
+                    action="/notificaciones/leer-todas"
+                    method="POST"
+                )
+
+                    button.btn.btn-outline-primary(type="submit")
+
+                        i.bi.bi-check2-all.me-2
+
+                        | Marcar todas como leídas
+
+
+    .barra-galeria
+
+        span.texto-tecnico.text-muted
+
+            i.bi.bi-activity.texto-cobre.me-2
+
+            | HISTORIAL DE ACTIVIDAD
+
+        span.texto-tecnico.texto-cobre
+
+            | #{String(notificaciones.length).padStart(2, "0")} NOTIFICACIONES
+
+
+    if notificaciones.length === 0
+
+        .estado-vacio
+
+            i.bi.bi-bell
+
+            h4.mt-3 Todavía no tenés notificaciones.
+
+            p.text-muted
+
+                | Las interacciones de la comunidad con tus publicaciones aparecerán en este espacio.
+
+            a.btn.btn-primary.mt-2(href="/")
+
+                i.bi.bi-grid.me-2
+
+                | Explorar la galería
+
+
+    else
+
+        .d-flex.flex-column.gap-3
 
             each notificacion in notificaciones
 
-                div(style=`border: 1px solid #ccc; padding: 15px; margin: 15px 0; background-color: ${notificacion.leida ? "#ffffff" : "#e8f0fe"};`)
+                - const tipos = { comentario: { titulo: "Nuevo comentario", icono: "bi-chat-dots" }, valoracion: { titulo: "Nueva valoración", icono: "bi-star" }, interes: { titulo: "Nuevo interés", icono: "bi-envelope-heart" }, seguidor: { titulo: "Nuevo seguidor", icono: "bi-person-plus" } }
 
-                    case notificacion.tipo
+                - const tipo = tipos[notificacion.tipo] || { titulo: "Notificación", icono: "bi-bell" }
 
-                        when "comentario"
-                            h3 Nuevo comentario
 
-                        when "valoracion"
-                            h3 Nueva valoración
+                article.panel-fotaza(
+                    style=notificacion.leida ? "" : "border-left:3px solid var(--fotaza-cobre);"
+                )
 
-                        when "interes"
-                            h3 Nuevo interés
+                    .d-flex.align-items-center.gap-4
 
-                        when "seguidor"
-                            h3 Nuevo seguidor
+                        //- Icono según el tipo de actividad
+                        .flex-shrink-0.d-flex.align-items-center.justify-content-center(
+                            style="width:64px; height:64px; background:var(--fotaza-negativo);"
+                        )
 
-                        default
-                            h3 Notificación
+                            i.bi.fs-2(
+                                class=[tipo.icono, notificacion.leida ? "text-muted" : "texto-cobre"]
+                            )
 
-                    if notificacion.actor_id && notificacion.actor
-                        a(href=`/perfiles/${notificacion.actor_id}`)
-                            strong= notificacion.actor
 
-                    p= notificacion.mensaje
+                        //- Contenido de la notificación
+                        .flex-grow-1.overflow-hidden
 
-                    if notificacion.fecha
-                        p
-                            small= new Date(notificacion.fecha).toLocaleString("es-AR")
+                            .d-flex.align-items-center.flex-wrap.gap-3.mb-2
 
-                    if notificacion.leida
+                                span.texto-tecnico.text-muted
 
-                        small Leída
+                                    | ACTIVIDAD / #{String(notificacion.id).padStart(3, "0")}
 
-                    else
+                                if !notificacion.leida
 
-                        p
-                            strong Sin leer
+                                    span.texto-tecnico.texto-cobre
 
-                        form(action=`/notificaciones/${notificacion.id}/leer` method="POST")
-                            button(type="submit") Marcar como leída
+                                        i.bi.bi-circle-fill.me-2(
+                                            style="font-size:7px;"
+                                        )
+
+                                        | SIN LEER
+
+
+                            h5.mb-2= tipo.titulo
+
+
+                            if notificacion.actor_id && notificacion.actor
+
+                                a.fw-semibold.text-decoration-none(
+                                    href=`/perfiles/${notificacion.actor_id}`
+                                )
+
+                                    = notificacion.actor
+
+
+                            p.text-break.mt-2.mb-3
+
+                                = notificacion.mensaje
+
+
+                            if notificacion.fecha
+
+                                span.texto-tecnico.text-muted
+
+                                    i.bi.bi-clock.me-2
+
+                                    | #{new Date(notificacion.fecha).toLocaleString("es-AR")}
+
+
+                        //- Estado y acciones
+                        .flex-shrink-0
+
+                            if notificacion.leida
+
+                                span.texto-tecnico.text-muted
+
+                                    i.bi.bi-check2-all.me-2
+
+                                    | Leída
+
+                            else
+
+                                form(
+                                    action=`/notificaciones/${notificacion.id}/leer`
+                                    method="POST"
+                                )
+
+                                    button.btn.btn-outline-primary.btn-sm(
+                                        type="submit"
+                                    )
+
+                                        i.bi.bi-check2.me-2
+
+                                        | Marcar como leída

@@ -1,0 +1,2 @@
+ALTER TABLE usuarios
+ALTER COLUMN foto_perfil TYPE TEXT;

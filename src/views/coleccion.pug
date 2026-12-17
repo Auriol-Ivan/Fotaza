@@ -1,69 +1,219 @@
-doctype html
-html
-    head
-        meta(charset="UTF-8")
-        title= coleccion.nombre + " - Fotaza"
+extends layout
 
-    body
+block contenido
 
-        h1= coleccion.nombre
+    .encabezado-seccion
 
-        p Usuario: #{usuario}
+        div
 
-        a(href="/") Volver al inicio
-        br
-        a(href="/colecciones") Mis colecciones
-        br
-        a(href="/favoritos") Mis favoritos
+            span.codigo-seccion 02 / Mi espacio / Colecciones
 
-        hr
+            h1.titulo-pagina.text-break= coleccion.nombre
 
-        p Fecha de creación: #{new Date(coleccion.fecha).toLocaleDateString("es-AR")}
+            p.subtitulo-pagina Tu selección personal de fotografías.
 
-        p Cantidad de publicaciones: #{publicaciones.length}
+        a.btn.btn-outline-secondary.flex-shrink-0(href="/colecciones")
 
-        hr
+            i.bi.bi-arrow-left.me-2
 
-        if publicaciones.length === 0
+            | Mis colecciones
 
-            p Esta colección todavía no tiene publicaciones.
 
-            a(href="/") Buscar publicaciones para guardar
+    //- Información de la colección
+    .panel-fotaza.mb-4
 
-        else
+        .d-flex.align-items-center.gap-4
+
+            i.bi.bi-folder2-open.display-4.texto-cobre
+
+            .flex-grow-1
+
+                span.codigo-seccion
+
+                    | ARCHIVO / #{String(coleccion.id).padStart(3, "0")}
+
+                .d-flex.align-items-center.flex-wrap.gap-4.mt-3
+
+                    span.texto-tecnico.text-muted
+
+                        i.bi.bi-lock.me-2
+
+                        | COLECCIÓN PRIVADA
+
+                    span.texto-tecnico.text-muted
+
+                        i.bi.bi-calendar3.me-2
+
+                        | #{new Date(coleccion.fecha).toLocaleDateString("es-AR")}
+
+                    span.texto-tecnico.texto-cobre
+
+                        i.bi.bi-images.me-2
+
+                        | #{String(publicaciones.length).padStart(2, "0")} PUBLICACIONES
+
+
+            a.btn.btn-outline-primary.flex-shrink-0(href="/favoritos")
+
+                i.bi.bi-heart.me-2
+
+                | Mis favoritos
+
+
+    .barra-galeria
+
+        span.texto-tecnico.text-muted
+
+            i.bi.bi-collection.texto-cobre.me-2
+
+            | CONTENIDO DEL ARCHIVO
+
+        span.texto-tecnico.texto-cobre
+
+            | #{String(publicaciones.length).padStart(2, "0")} PUBLICACIONES
+
+
+    if publicaciones.length === 0
+
+        .estado-vacio
+
+            i.bi.bi-folder2-open
+
+            h4.mt-3 Esta colección todavía está vacía.
+
+            p.text-muted
+
+                | Explorá la galería y guardá las publicaciones que quieras reunir en este archivo.
+
+            a.btn.btn-primary.mt-2(href="/")
+
+                i.bi.bi-grid.me-2
+
+                | Explorar la galería
+
+
+    else
+
+        .galeria-fotaza
 
             each publicacion in publicaciones
 
-                div(style="border: 1px solid #ccc; padding: 15px; margin-bottom: 20px;")
+                article.marco-publicacion
 
-                    h2= publicacion.titulo
+                    //- Información de la publicación
+                    .marco-contenido
 
-                    p
-                        | Autor: 
-                        a(href=`/perfiles/${publicacion.usuario_id}`)= publicacion.autor
+                        h2.marco-titulo= publicacion.titulo
 
-                    if publicacion.descripcion
+                        .marco-autor.mb-3
 
-                        p= publicacion.descripcion
+                            i.bi.bi-person-circle
 
-                    form(action=`/colecciones/${coleccion.id}/quitar` method="POST")
+                            a(href=`/perfiles/${publicacion.usuario_id}`)
 
-                        input(type="hidden" name="publicacion_id" value=publicacion.id)
+                                = publicacion.autor
 
-                        button(type="submit") Quitar de la colección
 
-                    each imagen in publicacion.imagenes
+                        if publicacion.descripcion
 
-                        div(style="margin-top: 15px;")
+                            p.marco-descripcion.mb-0
 
-                            img(src=imagen.imagen_base64 alt=publicacion.titulo style="max-width: 400px; width: 100%;")
+                                = publicacion.descripcion
 
-                            if imagen.copyright
 
-                                p Imagen protegida por copyright
+                    //- Fotografías de la publicación
+                    each imagen, indice in publicacion.imagenes
 
-                            else
+                        if indice > 0
 
-                                p Imagen sin copyright
+                            hr.mx-3.my-2
 
-                            p Valoración: #{imagen.promedio_valoracion}/5 (#{imagen.cantidad_valoraciones} valoraciones)
+
+                        .marco-cabecera
+
+                            span.marco-numero
+
+                                | FRAME / #{String(imagen.id).padStart(3, "0")}
+
+                            span FOTAZA 35
+
+
+                        .marco-fotografia
+
+                            img.imagen-publicacion(
+                                src=imagen.imagen_base64
+                                alt=publicacion.titulo
+                                loading="lazy"
+                            )
+
+
+                        .perforaciones-pelicula(
+                            aria-hidden="true"
+                        )
+
+
+                        .marco-contenido.pt-2
+
+                            .marco-datos
+
+                                if imagen.copyright
+
+                                    span.licencia-fotografia
+
+                                        i.bi.bi-shield-lock.me-2
+
+                                        | Con copyright
+
+                                else
+
+                                    span.licencia-fotografia
+
+                                        i.bi.bi-unlock.me-2
+
+                                        | Sin copyright
+
+
+                                if Number(imagen.cantidad_valoraciones) > 0
+
+                                    span.valoracion-tecnica
+
+                                        i.bi.bi-star-fill.me-2
+
+                                        | #{Number(imagen.promedio_valoracion).toFixed(1)}/5
+
+                                        span.text-muted.ms-2
+
+                                            | (#{imagen.cantidad_valoraciones})
+
+                                else
+
+                                    span.texto-tecnico.text-muted
+
+                                        i.bi.bi-star.me-2
+
+                                        | Sin valoraciones
+
+
+                    //- Acciones sobre la colección
+                    .marco-contenido.pt-0
+
+                        .marco-acciones
+
+                            form(
+                                action=`/colecciones/${coleccion.id}/quitar`
+                                method="POST"
+                            )
+
+                                input(
+                                    type="hidden"
+                                    name="publicacion_id"
+                                    value=publicacion.id
+                                )
+
+                                button.btn.btn-outline-danger.btn-sm(
+                                    type="submit"
+                                )
+
+                                    i.bi.bi-folder-minus.me-2
+
+                                    | Quitar de la colección

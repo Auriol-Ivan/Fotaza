@@ -1,73 +1,224 @@
-doctype html
-html
-    head
-        title Resultados
+extends layout
 
-    body
+block contenido
 
-        h1 Resultados de búsqueda
+    //- Encabezado de sección
+    .encabezado-seccion
 
-        a(href="/")
-            | Volver
+        div
 
-        if !autenticado
+            span.codigo-seccion 01 / Explorar / Búsqueda
 
-            |  |
+            h1.titulo-pagina Encontrá tu perspectiva.
 
-            a(href="/login")
-                | Iniciar sesión
+            p.subtitulo-pagina Explorá fotografías a través de tus propios criterios.
 
-            p Estás navegando como visitante. Solo se muestran imágenes sin copyright.
+        a.btn.btn-outline-secondary(href="/")
 
-        hr
+            i.bi.bi-arrow-left.me-2
+            | Volver a la galería
 
-        include formularioBusqueda.pug
 
-        hr
+    //- Búsqueda avanzada
+    .panel-busqueda
 
-        p Publicaciones encontradas: #{publicaciones.length}
+        .d-flex.justify-content-between.align-items-center.gap-3
 
-        if !publicaciones.length
-            p No se encontraron publicaciones que coincidan con los filtros seleccionados.
+            div
 
-        each publicacion in publicaciones
+                h5.mb-1 Búsqueda avanzada
 
-            h2= publicacion.titulo
+                p.small.text-muted.mb-0 Combiná filtros para encontrar fotografías.
 
-            p
-                strong Autor:
-                |  
-                a(href=`/perfiles/${publicacion.usuario_id}`)= publicacion.autor
+            button.btn.btn-outline-secondary.btn-sm(
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#panelFiltros"
+                aria-expanded="false"
+                aria-controls="panelFiltros"
+            )
 
-            if publicacion.descripcion
-                p= publicacion.descripcion
+                i.bi.bi-sliders.me-2
+                | Mostrar / ocultar filtros
 
-            each imagen in publicacion.imagenes
+        #panelFiltros.collapse
 
-                if imagen.imagen_base64
+            hr.my-4
 
-                    img(
-                        src=imagen.imagen_base64
-                        style="max-width:400px; height:auto;"
-                    )
+            include formularioBusqueda.pug
 
-                if imagen.copyright
 
-                    p Licencia: Con copyright
+    //- Información para visitantes
+    if !autenticado
 
-                else
+        .alert.alert-secondary.mb-4
 
-                    p Licencia: Sin copyright
+            i.bi.bi-info-circle.me-2
 
-                if imagen.cantidad_valoraciones > 0
-                    p Valoración promedio: #{imagen.promedio_valoracion}/5 (#{imagen.cantidad_valoraciones} valoraciones)
-                else
-                    p Sin valoraciones todavía
+            | Estás explorando el archivo público. Solo se muestran imágenes sin copyright.
 
-                if autenticado && imagen.valoracion_propia != null
-                    p Tu valoración: #{imagen.valoracion_propia}/5
+            a.ms-2(href="/login") Iniciar sesión
 
-                br
-                br
 
-            hr
+    //- Información de resultados
+    .barra-galeria
+
+        .d-flex.align-items-center.gap-2
+
+            i.bi.bi-grid.valoracion
+
+            span.texto-tecnico RESULTADOS DE BÚSQUEDA
+
+        .texto-tecnico.text-muted
+
+            span.texto-cobre.fw-semibold= String(publicaciones.length).padStart(2, "0")
+
+            |  / PUBLICACIONES ENCONTRADAS
+
+
+    //- Estado vacío
+    if !publicaciones.length
+
+        .estado-vacio
+
+            i.bi.bi-search
+
+            h4 No encontramos fotografías.
+
+            p.mb-4 Probá modificando los filtros para ampliar tu búsqueda.
+
+            a.btn.btn-outline-primary(href="/buscar")
+
+                i.bi.bi-arrow-counterclockwise.me-2
+
+                | Limpiar filtros
+
+
+    //- Galería de resultados
+    else
+
+        .galeria-fotaza
+
+            each publicacion in publicaciones
+
+                article.marco-publicacion
+
+                    //- Información de la publicación
+                    .marco-contenido
+
+                        h2.marco-titulo= publicacion.titulo
+
+                        .d-flex.justify-content-between.align-items-center.flex-wrap.gap-2
+
+                            .marco-autor
+
+                                i.bi.bi-person-circle.fs-5
+
+                                a(href=`/perfiles/${publicacion.usuario_id}`)= publicacion.autor
+
+                            if publicacion.fecha_publicacion
+
+                                span.marco-fecha
+
+                                    = new Date(publicacion.fecha_publicacion).toLocaleDateString("es-AR")
+
+                        if publicacion.descripcion
+
+                            p.marco-descripcion.mb-0= publicacion.descripcion
+
+
+                    //- Fotografías de la publicación
+                    each imagen, indice in publicacion.imagenes
+
+                        if indice > 0
+
+                            hr.mx-3.my-2
+
+
+                        //- Identificación del negativo
+                        .marco-cabecera
+
+                            span.marco-numero
+
+                                | FRAME / #{String(imagen.id).padStart(3, "0")}
+
+                            span FOTAZA 35
+
+
+                        //- Fotografía
+                        .marco-fotografia
+
+                            if imagen.imagen_base64
+
+                                img.imagen-publicacion(
+                                    src=imagen.imagen_base64
+                                    alt=publicacion.titulo
+                                    loading="lazy"
+                                )
+
+
+                        //- Perforaciones de película
+                        .perforaciones-pelicula(aria-hidden="true")
+
+
+                        .marco-contenido.pt-2
+
+                            //- Licencia y valoración promedio
+                            .marco-datos
+
+                                if imagen.copyright
+
+                                    span.licencia-fotografia
+
+                                        i.bi.bi-shield-lock.me-2
+
+                                        | Con copyright
+
+                                else
+
+                                    span.licencia-fotografia
+
+                                        i.bi.bi-unlock.me-2
+
+                                        | Sin copyright
+
+
+                                if imagen.cantidad_valoraciones > 0
+
+                                    span.valoracion-tecnica
+
+                                        i.bi.bi-star-fill.me-2
+
+                                        strong #{imagen.promedio_valoracion}/5
+
+                                        span.text-muted.ms-2 (#{imagen.cantidad_valoraciones})
+
+                                else
+
+                                    span.texto-tecnico.text-muted
+
+                                        i.bi.bi-star.me-2
+
+                                        | Sin valoraciones
+
+
+                            //- Valoración personal
+                            if autenticado && imagen.valoracion_propia != null
+
+                                .d-flex.justify-content-between.align-items-center.flex-wrap.gap-2.mt-3
+
+                                    span.texto-tecnico.text-muted TU VALORACIÓN
+
+                                    span.valoracion-tecnica
+
+                                        each estrella in [1, 2, 3, 4, 5]
+
+                                            if estrella <= imagen.valoracion_propia
+
+                                                i.bi.bi-star-fill.me-1
+
+                                            else
+
+                                                i.bi.bi-star.me-1
+
+                                        span.ms-2 #{imagen.valoracion_propia}/5

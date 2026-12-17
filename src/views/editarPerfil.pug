@@ -1,0 +1,389 @@
+extends layout
+
+block contenido
+
+    .encabezado-seccion
+
+        div
+
+            span.codigo-seccion 02 / Mi espacio / Perfil
+
+            h1.titulo-pagina Editar mi perfil.
+
+            p.subtitulo-pagina Dale una identidad a tu mirada fotográfica.
+
+        a.btn.btn-outline-secondary(href=`/perfiles/${perfil.id}`)
+
+            i.bi.bi-arrow-left.me-2
+
+            | Volver al perfil
+
+
+    if error
+
+        .alert.alert-danger.mb-4(role="alert")
+
+            i.bi.bi-exclamation-circle.me-2
+
+            = error
+
+
+    form(
+        action="/perfiles/editar"
+        method="POST"
+        enctype="multipart/form-data"
+        id="formularioPerfil"
+    )
+
+        input(
+            type="hidden"
+            name="eliminarFoto"
+            id="eliminarFoto"
+            value="false"
+        )
+
+
+        .row.g-4.align-items-start
+
+            //- Fotografía de perfil
+            .col-4
+
+                .panel-fotaza
+
+                    .panel-titulo.mb-4
+
+                        span.codigo-seccion 01 / Retrato
+
+                        h4.mt-2 Fotografía de perfil
+
+
+                    .marco-publicacion
+
+                        .marco-cabecera
+
+                            span.marco-numero RETRATO
+
+                            span 01
+
+                        .marco-fotografia
+
+                            img#vistaPrevia(
+                                src=perfil.foto_perfil || undefined
+                                alt="Vista previa del retrato"
+                                class=perfil.foto_perfil ? "" : "d-none"
+                                style="width: 100%; aspect-ratio: 1; object-fit: cover;"
+                            )
+
+                            #retratoVacio.align-items-center.justify-content-center(
+                                class=perfil.foto_perfil ? "d-none" : "d-flex"
+                                style="width: 100%; aspect-ratio: 1; background-color: var(--fotaza-negativo);"
+                            )
+
+                                i.bi.bi-person.text-muted(
+                                    style="font-size: 5rem;"
+                                )
+
+                        .perforaciones-pelicula(aria-hidden="true")
+
+
+                    #estadoFoto.texto-tecnico.text-muted.text-center.mt-3(
+                        data-foto-existente=perfil.foto_perfil ? "true" : "false"
+                    )= perfil.foto_perfil ? "RETRATO ACTUAL" : "SIN RETRATO"
+
+
+                    .mt-4
+
+                        label.form-label(for="foto_perfil") Seleccionar fotografía
+
+                        input#foto_perfil.form-control(
+                            type="file"
+                            name="foto_perfil"
+                            accept="image/jpeg,image/png,image/webp"
+                        )
+
+                        .form-text
+
+                            | JPEG, PNG o WebP. Máximo 5 MB.
+
+
+                    #errorFoto.alert.alert-danger.small.mt-3.d-none(
+                        role="alert"
+                    )
+
+
+                    .d-grid.gap-2.mt-4
+
+                        button#btnEliminarFoto.btn.btn-outline-danger(
+                            type="button"
+                            disabled=!perfil.foto_perfil
+                        )
+
+                            i.bi.bi-trash.me-2
+
+                            | Eliminar fotografía
+
+                        button#btnRestaurarFoto.btn.btn-outline-secondary.d-none(
+                            type="button"
+                        )
+
+                            i.bi.bi-arrow-counterclockwise.me-2
+
+                            | Deshacer cambio
+
+
+            //- Información personal
+            .col-8
+
+                .panel-fotaza
+
+                    .panel-titulo.mb-4
+
+                        span.codigo-seccion 02 / Identidad
+
+                        h4.mt-2 Información personal
+
+
+                    .mb-4
+
+                        label.form-label(for="nombre") Nombre del fotógrafo
+
+                        input#nombre.form-control(
+                            type="text"
+                            name="nombre"
+                            value=perfil.nombre
+                            maxlength="100"
+                            required
+                            autocomplete="name"
+                            placeholder="Tu nombre"
+                        )
+
+                        .form-text
+
+                            | Es el nombre con el que te identificará la comunidad.
+
+
+                    .mb-4
+
+                        label.form-label(for="biografia") Biografía
+
+                        textarea#biografia.form-control(
+                            name="biografia"
+                            rows="7"
+                            maxlength="1000"
+                            placeholder="Contanos quién sos, qué te inspira y qué significa la fotografía para vos..."
+                        )= perfil.biografia || ""
+
+                        .d-flex.justify-content-between.align-items-center.mt-2
+
+                            span.form-text Compartí algo sobre vos y tu estilo fotográfico.
+
+                            span#contadorBiografia.texto-tecnico.text-muted
+
+                                | 0 / 1000
+
+
+                    hr.my-4
+
+
+                    .d-flex.justify-content-end.gap-3
+
+                        a.btn.btn-outline-secondary(href=`/perfiles/${perfil.id}`)
+
+                            | Cancelar
+
+                        button.btn.btn-primary.px-4(type="submit")
+
+                            i.bi.bi-check-lg.me-2
+
+                            | Guardar cambios
+
+
+block scripts
+
+    script.
+
+        const selectorFoto = document.getElementById("foto_perfil");
+        const vistaPrevia = document.getElementById("vistaPrevia");
+        const retratoVacio = document.getElementById("retratoVacio");
+        const eliminarFoto = document.getElementById("eliminarFoto");
+        const btnEliminarFoto = document.getElementById("btnEliminarFoto");
+        const btnRestaurarFoto = document.getElementById("btnRestaurarFoto");
+        const estadoFoto = document.getElementById("estadoFoto");
+        const errorFoto = document.getElementById("errorFoto");
+        const biografia = document.getElementById("biografia");
+        const contadorBiografia = document.getElementById("contadorBiografia");
+
+        const fotoOriginal = vistaPrevia.getAttribute("src");
+        const tieneFotoOriginal = estadoFoto.dataset.fotoExistente === "true";
+
+        let urlTemporal = null;
+
+
+        function liberarVistaPrevia() {
+
+            if (urlTemporal) {
+
+                URL.revokeObjectURL(urlTemporal);
+                urlTemporal = null;
+
+            }
+
+        }
+
+
+        function mostrarRetrato(origen) {
+
+            if (origen) {
+
+                vistaPrevia.src = origen;
+
+                vistaPrevia.classList.remove("d-none");
+
+                retratoVacio.classList.remove("d-flex");
+                retratoVacio.classList.add("d-none");
+
+            } else {
+
+                vistaPrevia.removeAttribute("src");
+
+                vistaPrevia.classList.add("d-none");
+
+                retratoVacio.classList.remove("d-none");
+                retratoVacio.classList.add("d-flex");
+
+            }
+
+        }
+
+
+        function ocultarError() {
+
+            errorFoto.textContent = "";
+            errorFoto.classList.add("d-none");
+
+        }
+
+
+        function restaurarFoto() {
+
+            liberarVistaPrevia();
+
+            selectorFoto.value = "";
+            eliminarFoto.value = "false";
+
+            mostrarRetrato(fotoOriginal);
+
+            estadoFoto.textContent = tieneFotoOriginal
+                ? "RETRATO ACTUAL"
+                : "SIN RETRATO";
+
+            btnEliminarFoto.disabled = !tieneFotoOriginal;
+
+            btnRestaurarFoto.classList.add("d-none");
+
+            ocultarError();
+
+        }
+
+
+        selectorFoto.addEventListener("change", () => {
+
+            ocultarError();
+
+            const archivo = selectorFoto.files[0];
+
+            if (!archivo) {
+
+                restaurarFoto();
+                return;
+
+            }
+
+            const formatosPermitidos = [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+            ];
+
+            let mensajeError = "";
+
+            if (!formatosPermitidos.includes(archivo.type)) {
+
+                mensajeError = "Seleccioná una imagen JPEG, PNG o WebP.";
+
+            } else if (archivo.size > 5 * 1024 * 1024) {
+
+                mensajeError = "La fotografía no puede superar los 5 MB.";
+
+            }
+
+            if (mensajeError) {
+
+                restaurarFoto();
+
+                errorFoto.textContent = mensajeError;
+                errorFoto.classList.remove("d-none");
+
+                return;
+
+            }
+
+            liberarVistaPrevia();
+
+            urlTemporal = URL.createObjectURL(archivo);
+
+            mostrarRetrato(urlTemporal);
+
+            eliminarFoto.value = "false";
+
+            estadoFoto.textContent = "NUEVO RETRATO / SIN GUARDAR";
+
+            btnEliminarFoto.disabled = false;
+
+            btnRestaurarFoto.classList.remove("d-none");
+
+        });
+
+
+        btnEliminarFoto.addEventListener("click", () => {
+
+            liberarVistaPrevia();
+
+            selectorFoto.value = "";
+
+            eliminarFoto.value = tieneFotoOriginal
+                ? "true"
+                : "false";
+
+            mostrarRetrato(null);
+
+            estadoFoto.textContent = tieneFotoOriginal
+                ? "RETRATO PENDIENTE DE ELIMINACIÓN"
+                : "SIN RETRATO";
+
+            btnEliminarFoto.disabled = true;
+
+            btnRestaurarFoto.classList.toggle(
+                "d-none",
+                !tieneFotoOriginal
+            );
+
+            ocultarError();
+
+        });
+
+
+        btnRestaurarFoto.addEventListener("click", restaurarFoto);
+
+
+        function actualizarContador() {
+
+            contadorBiografia.textContent =
+                `${biografia.value.length} / 1000`;
+
+        }
+
+
+        biografia.addEventListener("input", actualizarContador);
+
+        actualizarContador();

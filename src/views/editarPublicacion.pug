@@ -1,182 +1,709 @@
-doctype html
-html
-    head
-        title Editar publicación
+extends layout
 
-    body
+block contenido
 
-        h1 Editar publicación
+    .encabezado-seccion
 
-        form#formularioEdicion(
-            action=`/publicaciones/${publicacion.id}/editar`
-            method="POST"
-            enctype="multipart/form-data"
+        div
+
+            span.codigo-seccion 02 / Mi espacio / Edición
+
+            h1.titulo-pagina Volver al negativo.
+
+            p.subtitulo-pagina Modificá los detalles y las fotografías de tu publicación.
+
+        a.btn.btn-outline-secondary(href="/")
+
+            i.bi.bi-arrow-left.me-2
+
+            | Volver a la galería
+
+
+    form#formularioEdicion(
+        action=`/publicaciones/${publicacion.id}/editar`
+        method="POST"
+        enctype="multipart/form-data"
+    )
+
+        input#configuracionesImagenes(
+            type="hidden"
+            name="configuracionesImagenes"
         )
 
-            input#configuracionesImagenes(
-                type="hidden"
-                name="configuracionesImagenes"
-            )
+        .row.g-4.align-items-start
 
-            label Título
-            br
+            //- Información de la publicación
+            .col-4
 
-            input(
-                type="text"
-                name="titulo"
-                value=publicacion.titulo
-                maxlength="255"
-                required
-            )
+                .panel-fotaza.mb-4
 
-            br
-            br
+                    .panel-titulo.mb-4
 
-            label Descripción
-            br
+                        span.codigo-seccion 01 / Identificación
 
-            textarea(name="descripcion")= publicacion.descripcion
+                        h4.mt-2 Datos de la publicación
 
-            br
-            br
 
-            label Etiquetas
-            br
+                    .texto-tecnico.text-muted.mb-4
 
-            input(
-                type="text"
-                name="etiquetas"
-                value=publicacion.etiquetas.join(", ")
-                required
-            )
+                        | PUBLICACIÓN / #{String(publicacion.id).padStart(3, "0")}
 
-            p Separá las etiquetas con comas.
 
-            hr
+                    .mb-4
 
-            h2 Imágenes actuales
+                        label.form-label(for="titulo") Título
 
-            p Podés modificar las licencias y marcas de agua o eliminar imágenes.
-
-            each imagen in publicacion.imagenes
-
-                fieldset.imagenExistente(
-                    data-id=imagen.id
-                    style="margin-bottom:15px; padding:15px;"
-                )
-
-                    legend Imagen #{imagen.orden}
-
-                    img(
-                        src=imagen.imagen_base64
-                        style="max-width:300px; height:auto;"
-                    )
-
-                    br
-                    br
-
-                    label(for=`licencia_${imagen.id}`) Licencia:
-
-                    select.licenciaExistente(id=`licencia_${imagen.id}`)
-
-                        option(
-                            value="true"
-                            selected=imagen.copyright
-                        ) Con copyright
-
-                        option(
-                            value="false"
-                            selected=!imagen.copyright
-                        ) Sin copyright
-
-                    .bloqueMarcaExistente(
-                        hidden=!imagen.copyright
-                        style="margin-top:10px;"
-                    )
-
-                        label(for=`marca_${imagen.id}`) Marca de agua (opcional):
-
-                        input.marcaExistente(
-                            id=`marca_${imagen.id}`
+                        input.form-control(
                             type="text"
-                            maxlength="150"
-                            value=imagen.marca_agua || ""
-                            placeholder="Ej: © Mi nombre"
+                            id="titulo"
+                            name="titulo"
+                            value=publicacion.titulo
+                            maxlength="255"
+                            required
                         )
 
-                        p Dejá el campo vacío para quitar la marca de agua.
 
-                    br
+                    .mb-4
 
-                    label
+                        label.form-label(for="descripcion") Descripción
 
-                        input.eliminarExistente(
-                            type="checkbox"
-                            name="imagenesEliminar"
-                            value=imagen.id
+                        textarea.form-control(
+                            id="descripcion"
+                            name="descripcion"
+                            rows="5"
+                            placeholder="La historia detrás de tus fotografías..."
+                        )= publicacion.descripcion
+
+                        .form-text Campo opcional.
+
+
+                    div
+
+                        label.form-label(for="etiquetas")
+
+                            i.bi.bi-tags.me-2
+
+                            | Etiquetas
+
+                        input.form-control(
+                            type="text"
+                            id="etiquetas"
+                            name="etiquetas"
+                            value=publicacion.etiquetas.join(", ")
+                            required
                         )
 
-                        | Eliminar imagen
+                        .form-text Separá las etiquetas con comas.
 
-            hr
 
-            h2 Agregar imágenes
+                //- Información sobre licencias
+                .panel-fotaza.mb-4
 
-            input#selectorImagenes(
-                type="file"
-                name="imagenes"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-            )
+                    .panel-titulo.mb-4
 
-            p Cada imagen puede pesar hasta 5 MB.
-            p La publicación debe conservar entre 1 y 10 imágenes.
+                        span.codigo-seccion Información técnica
 
-            #configuracionImagenesNuevas
+                        h5.mt-2 Derechos de autor
 
-            br
 
-            button(type="submit")
-                | Guardar cambios
+                    h6
 
-        br
+                        i.bi.bi-shield-lock.texto-cobre.me-2
 
-        a(href="/")
-            | Cancelar
+                        | Con copyright
 
-        script.
-            const formulario =
-                document.getElementById("formularioEdicion");
+                    p.small.text-muted
 
-            const campoConfiguraciones =
-                document.getElementById("configuracionesImagenes");
+                        | Disponible únicamente para usuarios registrados. Permite aplicar una marca de agua personalizada.
 
-            const selectorImagenes =
-                document.getElementById("selectorImagenes");
 
-            const contenedorNuevas =
-                document.getElementById("configuracionImagenesNuevas");
+                    hr.my-3
 
-            const imagenesExistentes = Array.from(
-                document.querySelectorAll(".imagenExistente")
+
+                    h6
+
+                        i.bi.bi-unlock.texto-cobre.me-2
+
+                        | Sin copyright
+
+                    p.small.text-muted.mb-0
+
+                        | Disponible para toda la comunidad, incluyendo visitantes.
+
+
+                //- Información sobre la edición
+                .panel-fotaza
+
+                    .panel-titulo.mb-3
+
+                        span.codigo-seccion Información técnica
+
+                        h5.mt-2 Composición final
+
+                    p.small.text-muted
+
+                        | La publicación debe conservar entre 1 y 10 fotografías.
+
+                    p.small.text-muted.mb-0
+
+                        | Las imágenes marcadas para eliminar se quitarán de la publicación al guardar los cambios.
+
+
+            //- Fotografías de la publicación
+            .col-8
+
+                //- Imágenes existentes
+                .panel-fotaza.mb-4
+
+                    .panel-titulo.mb-4
+
+                        span.codigo-seccion 02 / Archivo fotográfico
+
+                        h4.mt-2 Fotografías actuales
+
+                        p.small.text-muted.mb-0
+
+                            | Modificá las licencias, las marcas de agua o seleccioná las imágenes que quieras eliminar.
+
+
+                    .barra-galeria
+
+                        span.texto-tecnico.text-muted NEGATIVOS EXISTENTES
+
+                        span.texto-tecnico.texto-cobre
+
+                            | #{String(publicacion.imagenes.length).padStart(2, "0")} FOTOGRAFÍAS
+
+
+                    .row.g-3
+
+                        each imagen in publicacion.imagenes
+
+                            .col-6
+
+                                fieldset.imagenExistente.marco-publicacion.h-100.p-3(
+                                    data-id=imagen.id
+                                )
+
+                                    legend.float-none.w-auto.texto-tecnico.texto-cobre.mb-2
+
+                                        | FRAME / #{String(imagen.id).padStart(3, "0")}
+
+
+                                    p.texto-tecnico.text-muted.mb-3
+
+                                        | POSICIÓN / #{String(imagen.orden).padStart(2, "0")}
+
+
+                                    img.imagen-publicacion(
+                                        src=imagen.imagen_base64
+                                        alt=`Fotografía ${imagen.orden}`
+                                        style="height:220px;"
+                                    )
+
+                                    .perforaciones-pelicula.mx-0.mb-3(
+                                        aria-hidden="true"
+                                    )
+
+
+                                    label.form-label.small(
+                                        for=`licencia_${imagen.id}`
+                                    ) Licencia
+
+                                    select.licenciaExistente.form-select.form-select-sm(
+                                        id=`licencia_${imagen.id}`
+                                    )
+
+                                        option(
+                                            value="true"
+                                            selected=imagen.copyright
+                                        ) Con copyright
+
+                                        option(
+                                            value="false"
+                                            selected=!imagen.copyright
+                                        ) Sin copyright
+
+
+                                    .bloqueMarcaExistente.mt-3(
+                                        hidden=!imagen.copyright
+                                    )
+
+                                        label.form-label.small(
+                                            for=`marca_${imagen.id}`
+                                        ) Marca de agua (opcional)
+
+                                        input.marcaExistente.form-control.form-control-sm(
+                                            id=`marca_${imagen.id}`
+                                            type="text"
+                                            maxlength="150"
+                                            value=imagen.marca_agua || ""
+                                            placeholder="Ej: © Mi nombre"
+                                        )
+
+                                        .form-text
+
+                                            | Dejá el campo vacío para quitar la marca de agua.
+
+
+                                    hr.my-3
+
+
+                                    .form-check
+
+                                        input.eliminarExistente.form-check-input(
+                                            type="checkbox"
+                                            id=`eliminar_${imagen.id}`
+                                            name="imagenesEliminar"
+                                            value=imagen.id
+                                        )
+
+                                        label.form-check-label.text-danger.small(
+                                            for=`eliminar_${imagen.id}`
+                                        )
+
+                                            i.bi.bi-trash.me-2
+
+                                            | Eliminar fotografía
+
+
+                //- Incorporación de nuevas fotografías
+                .panel-fotaza.mb-4
+
+                    .panel-titulo.mb-4
+
+                        span.codigo-seccion 03 / Revelado
+
+                        h4.mt-2 Incorporar fotografías
+
+                        p.small.text-muted.mb-0
+
+                            | Agregá nuevos negativos a tu publicación.
+
+
+                    .estado-vacio.mb-4
+
+                        i.bi.bi-cloud-arrow-up
+
+                        h5.mt-3 Seleccioná nuevas fotografías
+
+                        p.text-muted.mb-3
+
+                            | No es necesario agregar imágenes para guardar los cambios.
+
+
+                        .d-flex.justify-content-center.gap-3.mb-4
+
+                            span.texto-tecnico.text-muted MÁX. 10 IMÁGENES EN TOTAL
+
+                            span.texto-tecnico.texto-cobre /
+
+                            span.texto-tecnico.text-muted 5 MB POR IMAGEN
+
+
+                        input#selectorImagenes.form-control(
+                            type="file"
+                            name="imagenes"
+                            accept="image/jpeg,image/png,image/webp"
+                            multiple
+                            aria-label="Seleccionar nuevas fotografías"
+                        )
+
+                        .form-text.mt-3
+
+                            | FORMATOS / JPEG · PNG · WEBP
+
+
+                    #errorImagenes.alert.alert-danger.d-none(role="alert")
+
+
+                    .barra-galeria
+
+                        span.texto-tecnico.text-muted NUEVOS NEGATIVOS
+
+                        span#contadorImagenes.texto-tecnico.texto-cobre
+
+                            | 0 imágenes nuevas
+
+
+                    #mensajeSinImagenes.text-center.text-muted.py-4
+
+                        i.bi.bi-film.fs-2
+
+                        p.small.mt-3.mb-0
+
+                            | No seleccionaste fotografías nuevas.
+
+
+                    #configuracionImagenesNuevas.row.g-3
+
+
+                //- Acciones del formulario
+                .d-flex.justify-content-end.align-items-center.gap-3
+
+                    a.btn.btn-outline-secondary(href="/")
+
+                        | Cancelar
+
+                    button.btn.btn-primary.px-4(type="submit")
+
+                        i.bi.bi-check-lg.me-2
+
+                        | Guardar cambios
+
+
+block scripts
+
+    script.
+
+        const formulario =
+            document.getElementById("formularioEdicion");
+
+        const campoConfiguraciones =
+            document.getElementById("configuracionesImagenes");
+
+        const selectorImagenes =
+            document.getElementById("selectorImagenes");
+
+        const contenedorNuevas =
+            document.getElementById("configuracionImagenesNuevas");
+
+        const contador =
+            document.getElementById("contadorImagenes");
+
+        const mensajeSinImagenes =
+            document.getElementById("mensajeSinImagenes");
+
+        const errorImagenes =
+            document.getElementById("errorImagenes");
+
+        const imagenesExistentes = Array.from(
+            document.querySelectorAll(".imagenExistente")
+        );
+
+        let urlsTemporales = [];
+
+
+        function mostrarError(mensaje) {
+
+            errorImagenes.textContent = mensaje;
+
+            errorImagenes.classList.remove("d-none");
+
+            selectorImagenes.value = "";
+
+            contador.textContent = "0 imágenes nuevas";
+
+            mensajeSinImagenes.classList.remove("d-none");
+
+        }
+
+
+        // Configurar los controles de imágenes existentes
+        imagenesExistentes.forEach(bloque => {
+
+            const licencia =
+                bloque.querySelector(".licenciaExistente");
+
+            const marca =
+                bloque.querySelector(".marcaExistente");
+
+            const bloqueMarca =
+                bloque.querySelector(".bloqueMarcaExistente");
+
+            const eliminar =
+                bloque.querySelector(".eliminarExistente");
+
+
+            licencia.addEventListener("change", function () {
+
+                const tieneCopyright =
+                    licencia.value === "true";
+
+                bloqueMarca.hidden = !tieneCopyright;
+
+                if (!tieneCopyright) {
+
+                    marca.value = "";
+
+                }
+
+            });
+
+
+            eliminar.addEventListener("change", function () {
+
+                licencia.disabled = eliminar.checked;
+
+                marca.disabled = eliminar.checked;
+
+                bloque.style.opacity =
+                    eliminar.checked ? "0.5" : "1";
+
+            });
+
+        });
+
+
+        // Configurar las imágenes nuevas
+        selectorImagenes.addEventListener("change", function () {
+
+            urlsTemporales.forEach(url => {
+
+                URL.revokeObjectURL(url);
+
+            });
+
+            urlsTemporales = [];
+
+            contenedorNuevas.replaceChildren();
+
+            errorImagenes.classList.add("d-none");
+
+            const archivos = Array.from(
+                selectorImagenes.files
             );
 
-            let urlsTemporales = [];
 
-            // Configurar los controles de imágenes existentes
-            imagenesExistentes.forEach(bloque => {
+            // Validaciones
+            if (archivos.length > 10) {
+
+                mostrarError(
+                    "Podés seleccionar hasta 10 imágenes nuevas."
+                );
+
+                return;
+
+            }
+
+
+            if (archivos.some(
+                archivo => archivo.size > 5 * 1024 * 1024
+            )) {
+
+                mostrarError(
+                    "Cada imagen puede pesar hasta 5 MB."
+                );
+
+                return;
+
+            }
+
+
+            const formatosPermitidos = [
+
+                "image/jpeg",
+
+                "image/png",
+
+                "image/webp"
+
+            ];
+
+
+            if (archivos.some(
+                archivo => !formatosPermitidos.includes(archivo.type)
+            )) {
+
+                mostrarError(
+                    "Solo se permiten imágenes JPEG, PNG y WebP."
+                );
+
+                return;
+
+            }
+
+
+            contador.textContent =
+                `${archivos.length} imágenes nuevas`;
+
+            mensajeSinImagenes.classList.toggle(
+                "d-none",
+                archivos.length > 0
+            );
+
+
+            archivos.forEach((archivo, indice) => {
+
+                // Columna de la fotografía
+                const columna =
+                    document.createElement("div");
+
+                columna.className = "col-6";
+
+
+                // Marco individual
+                const bloque =
+                    document.createElement("fieldset");
+
+                bloque.className =
+                    "marco-publicacion h-100 p-3";
+
+
+                const encabezado =
+                    document.createElement("legend");
+
+                encabezado.className =
+                    "float-none w-auto texto-tecnico texto-cobre mb-2";
+
+                encabezado.textContent =
+                    `NUEVO FRAME / ${String(indice + 1).padStart(2, "0")}`;
+
+                bloque.appendChild(encabezado);
+
+
+                // Nombre del archivo
+                const nombreArchivo =
+                    document.createElement("p");
+
+                nombreArchivo.className =
+                    "texto-tecnico text-muted text-break mb-3";
+
+                nombreArchivo.textContent = archivo.name;
+
+                bloque.appendChild(nombreArchivo);
+
+
+                // Vista previa
+                const vistaPrevia =
+                    document.createElement("img");
+
+                const url = URL.createObjectURL(archivo);
+
+                urlsTemporales.push(url);
+
+                vistaPrevia.src = url;
+
+                vistaPrevia.alt = archivo.name;
+
+                vistaPrevia.className =
+                    "imagen-publicacion";
+
+                vistaPrevia.style.height = "220px";
+
+                bloque.appendChild(vistaPrevia);
+
+
+                // Perforaciones de película
+                const perforaciones =
+                    document.createElement("div");
+
+                perforaciones.className =
+                    "perforaciones-pelicula mx-0 mb-3";
+
+                perforaciones.setAttribute(
+                    "aria-hidden",
+                    "true"
+                );
+
+                bloque.appendChild(perforaciones);
+
+
+                // Licencia individual
+                const etiquetaLicencia =
+                    document.createElement("label");
+
+                etiquetaLicencia.className =
+                    "form-label small";
+
+                etiquetaLicencia.textContent = "Licencia";
+
+                etiquetaLicencia.htmlFor =
+                    `copyright_nueva_${indice}`;
+
 
                 const licencia =
-                    bloque.querySelector(".licenciaExistente");
+                    document.createElement("select");
+
+                licencia.className =
+                    "form-select form-select-sm";
+
+                licencia.name = "copyright";
+
+                licencia.id = `copyright_nueva_${indice}`;
+
+
+                const opcionCopyright =
+                    document.createElement("option");
+
+                opcionCopyright.value = "true";
+
+                opcionCopyright.textContent =
+                    "Con copyright";
+
+
+                const opcionLibre =
+                    document.createElement("option");
+
+                opcionLibre.value = "false";
+
+                opcionLibre.textContent =
+                    "Sin copyright";
+
+
+                licencia.appendChild(opcionCopyright);
+
+                licencia.appendChild(opcionLibre);
+
+                bloque.appendChild(etiquetaLicencia);
+
+                bloque.appendChild(licencia);
+
+
+                // Marca de agua
+                const bloqueMarca =
+                    document.createElement("div");
+
+                bloqueMarca.className = "mt-3";
+
+
+                const etiquetaMarca =
+                    document.createElement("label");
+
+                etiquetaMarca.className =
+                    "form-label small";
+
+                etiquetaMarca.textContent =
+                    "Marca de agua (opcional)";
+
+                etiquetaMarca.htmlFor =
+                    `marca_nueva_${indice}`;
+
 
                 const marca =
-                    bloque.querySelector(".marcaExistente");
+                    document.createElement("input");
 
-                const bloqueMarca =
-                    bloque.querySelector(".bloqueMarcaExistente");
+                marca.className =
+                    "form-control form-control-sm";
 
-                const eliminar =
-                    bloque.querySelector(".eliminarExistente");
+                marca.type = "text";
+
+                marca.name = "marca_agua";
+
+                marca.id = `marca_nueva_${indice}`;
+
+                marca.maxLength = 150;
+
+                marca.placeholder = "Ej: © Mi nombre";
+
+
+                const ayuda =
+                    document.createElement("div");
+
+                ayuda.className = "form-text";
+
+                ayuda.textContent =
+                    "Dejá el campo vacío si no querés aplicar una marca de agua.";
+
+
+                bloqueMarca.appendChild(etiquetaMarca);
+
+                bloqueMarca.appendChild(marca);
+
+                bloqueMarca.appendChild(ayuda);
+
+                bloque.appendChild(bloqueMarca);
+
 
                 licencia.addEventListener("change", function () {
 
@@ -186,226 +713,85 @@ html
                     bloqueMarca.hidden = !tieneCopyright;
 
                     if (!tieneCopyright) {
+
                         marca.value = "";
+
                     }
 
                 });
 
-                eliminar.addEventListener("change", function () {
 
-                    licencia.disabled = eliminar.checked;
-                    marca.disabled = eliminar.checked;
+                columna.appendChild(bloque);
 
-                    bloque.style.opacity =
-                        eliminar.checked ? "0.5" : "1";
+                contenedorNuevas.appendChild(columna);
+
+            });
+
+        });
+
+
+        // Preparar los datos antes de enviar el formulario
+        formulario.addEventListener("submit", function (evento) {
+
+            const configuraciones = [];
+
+
+            imagenesExistentes.forEach(bloque => {
+
+                const eliminar =
+                    bloque.querySelector(".eliminarExistente");
+
+                if (eliminar.checked) {
+
+                    return;
+
+                }
+
+
+                const licencia =
+                    bloque.querySelector(".licenciaExistente");
+
+                const marca =
+                    bloque.querySelector(".marcaExistente");
+
+                const copyright =
+                    licencia.value === "true";
+
+
+                configuraciones.push({
+
+                    id: Number(bloque.dataset.id),
+
+                    copyright,
+
+                    marca_agua: copyright
+                        ? marca.value.trim()
+                        : ""
 
                 });
 
             });
 
-            // Configurar las imágenes nuevas
-            selectorImagenes.addEventListener("change", function () {
 
-                urlsTemporales.forEach(url => {
-                    URL.revokeObjectURL(url);
-                });
+            const cantidadFinal =
+                configuraciones.length +
+                selectorImagenes.files.length;
 
-                urlsTemporales = [];
 
-                contenedorNuevas.replaceChildren();
+            if (cantidadFinal < 1 || cantidadFinal > 10) {
 
-                const archivos = Array.from(
-                    selectorImagenes.files
+                evento.preventDefault();
+
+                alert(
+                    "La publicación debe conservar entre 1 y 10 imágenes."
                 );
 
-                if (archivos.length > 10) {
+                return;
 
-                    alert("Podés seleccionar hasta 10 imágenes nuevas.");
+            }
 
-                    selectorImagenes.value = "";
 
-                    return;
-                }
+            campoConfiguraciones.value =
+                JSON.stringify(configuraciones);
 
-                if (archivos.some(
-                    archivo => archivo.size > 5 * 1024 * 1024
-                )) {
-
-                    alert("Cada imagen puede pesar hasta 5 MB.");
-
-                    selectorImagenes.value = "";
-
-                    return;
-                }
-
-                archivos.forEach((archivo, indice) => {
-
-                    const bloque =
-                        document.createElement("fieldset");
-
-                    bloque.style.marginBottom = "15px";
-                    bloque.style.padding = "15px";
-
-                    const encabezado =
-                        document.createElement("legend");
-
-                    encabezado.textContent =
-                        `Nueva imagen ${indice + 1}: ${archivo.name}`;
-
-                    bloque.appendChild(encabezado);
-
-                    // Vista previa
-                    const vistaPrevia =
-                        document.createElement("img");
-
-                    const url = URL.createObjectURL(archivo);
-
-                    urlsTemporales.push(url);
-
-                    vistaPrevia.src = url;
-                    vistaPrevia.alt = archivo.name;
-                    vistaPrevia.style.maxWidth = "250px";
-                    vistaPrevia.style.maxHeight = "200px";
-                    vistaPrevia.style.objectFit = "contain";
-                    vistaPrevia.style.display = "block";
-                    vistaPrevia.style.marginBottom = "10px";
-
-                    bloque.appendChild(vistaPrevia);
-
-                    // Licencia
-                    const etiquetaLicencia =
-                        document.createElement("label");
-
-                    etiquetaLicencia.textContent = "Licencia: ";
-
-                    etiquetaLicencia.htmlFor =
-                        `copyright_nueva_${indice}`;
-
-                    const licencia =
-                        document.createElement("select");
-
-                    licencia.name = "copyright";
-                    licencia.id = `copyright_nueva_${indice}`;
-
-                    const opcionCopyright =
-                        document.createElement("option");
-
-                    opcionCopyright.value = "true";
-                    opcionCopyright.textContent = "Con copyright";
-
-                    const opcionLibre =
-                        document.createElement("option");
-
-                    opcionLibre.value = "false";
-                    opcionLibre.textContent = "Sin copyright";
-
-                    licencia.appendChild(opcionCopyright);
-                    licencia.appendChild(opcionLibre);
-
-                    bloque.appendChild(etiquetaLicencia);
-                    bloque.appendChild(licencia);
-
-                    // Marca de agua
-                    const bloqueMarca =
-                        document.createElement("div");
-
-                    bloqueMarca.style.marginTop = "10px";
-
-                    const etiquetaMarca =
-                        document.createElement("label");
-
-                    etiquetaMarca.textContent =
-                        "Marca de agua (opcional): ";
-
-                    etiquetaMarca.htmlFor =
-                        `marca_nueva_${indice}`;
-
-                    const marca =
-                        document.createElement("input");
-
-                    marca.type = "text";
-                    marca.name = "marca_agua";
-                    marca.id = `marca_nueva_${indice}`;
-                    marca.maxLength = 150;
-                    marca.placeholder = "Ej: © Mi nombre";
-
-                    bloqueMarca.appendChild(etiquetaMarca);
-                    bloqueMarca.appendChild(marca);
-
-                    bloque.appendChild(bloqueMarca);
-
-                    licencia.addEventListener("change", function () {
-
-                        const tieneCopyright =
-                            licencia.value === "true";
-
-                        bloqueMarca.hidden = !tieneCopyright;
-
-                        if (!tieneCopyright) {
-                            marca.value = "";
-                        }
-
-                    });
-
-                    contenedorNuevas.appendChild(bloque);
-
-                });
-
-            });
-
-            // Preparar los datos antes de enviar el formulario
-            formulario.addEventListener("submit", function (evento) {
-
-                const configuraciones = [];
-
-                imagenesExistentes.forEach(bloque => {
-
-                    const eliminar =
-                        bloque.querySelector(".eliminarExistente");
-
-                    if (eliminar.checked) {
-                        return;
-                    }
-
-                    const licencia =
-                        bloque.querySelector(".licenciaExistente");
-
-                    const marca =
-                        bloque.querySelector(".marcaExistente");
-
-                    const copyright =
-                        licencia.value === "true";
-
-                    configuraciones.push({
-
-                        id: Number(bloque.dataset.id),
-
-                        copyright,
-
-                        marca_agua: copyright
-                            ? marca.value.trim()
-                            : ""
-
-                    });
-
-                });
-
-                const cantidadFinal =
-                    configuraciones.length +
-                    selectorImagenes.files.length;
-
-                if (cantidadFinal < 1 || cantidadFinal > 10) {
-
-                    evento.preventDefault();
-
-                    alert(
-                        "La publicación debe conservar entre 1 y 10 imágenes."
-                    );
-
-                    return;
-                }
-
-                campoConfiguraciones.value =
-                    JSON.stringify(configuraciones);
-
-            });
+        });

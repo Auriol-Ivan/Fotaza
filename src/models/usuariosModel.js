@@ -143,3 +143,28 @@ export async function obtenerPerfilPublico(id) {
 
     return resultado.rows[0];
 }
+
+export async function actualizarPerfil(id, perfil) {
+
+    const resultado = await pool.query(
+        `UPDATE usuarios
+         SET nombre = $1,
+             biografia = $2,
+             foto_perfil = CASE
+                 WHEN $3::boolean THEN $4
+                 ELSE foto_perfil
+             END
+         WHERE id = $5
+         AND fecha_baja IS NULL
+         RETURNING ${camposUsuario}`,
+        [
+            perfil.nombre,
+            perfil.biografia,
+            perfil.modificarFoto,
+            perfil.foto_perfil,
+            id
+        ]
+    );
+
+    return resultado.rows[0];
+}

@@ -1,352 +1,476 @@
-doctype html
-html
-    head
-        title Fotaza
+extends layout
 
-    body
+block contenido
 
-        h1 Fotaza
-
-        if autenticado
-
-            p
-                | Usuario conectado: 
-                a(href=`/perfiles/${usuarioId}`)= usuario
-
-            nav
-                if soloSeguidos
-                    a(href="/") Todas las publicaciones
-                    |  | 
-                    strong Publicaciones de usuarios que sigo
-                else
-                    strong Todas las publicaciones
-                    |  | 
-                    a(href="/?filtro=seguidos") Publicaciones de usuarios que sigo
-
-            a(href="/publicaciones/nueva")
-                | Nueva publicación
-
-            |  |
-            a(href="/denuncias-comentarios") Denuncias de comentarios
-            br
-
-            if rolId === 2
-                a(href="/moderacion") Panel de moderación
-                br
-            
-            a(href="/conversaciones") Mis conversaciones
-                
-            br
-
-            a(href="/notificaciones")
-                | Notificaciones
-                if notificacionesNoLeidas > 0
-                    strong(style="color: red;")  (#{notificacionesNoLeidas})
-            br
-
-            a(href="/favoritos") Mis favoritos
-            br
-
-            a(href="/colecciones") Mis colecciones
-            br
-
-            a(href="/logout")
-                | Cerrar sesión
-
-        else
-
-            p Estás navegando como visitante.
-
-            a(href="/login")
-                | Iniciar sesión
-
-            p Iniciá sesión para acceder a todas las imágenes e interactuar con otros usuarios.
-
-        hr
-
-        include formularioBusqueda.pug
-        
-        hr
-
-        if !publicaciones.length
+    .encabezado-seccion
+        div
+            span.codigo-seccion 01 / Explorar
             if soloSeguidos
-                p No hay publicaciones disponibles de los usuarios que seguís.
-            else if autenticado
-                p No hay publicaciones disponibles.
+                h1.titulo-pagina En seguimiento.
+                p.subtitulo-pagina Fotografías de los autores que seguís.
             else
-                p No hay publicaciones públicas disponibles.
+                h1.titulo-pagina La galería.
+                p.subtitulo-pagina El mundo a través de otros objetivos.
 
-        each publicacion in publicaciones
+        button.btn.btn-outline-primary(type="button" data-bs-toggle="collapse" data-bs-target="#busquedaAvanzada" aria-expanded="false" aria-controls="busquedaAvanzada")
+            i.bi.bi-search.me-2
+            | Buscar fotografías
 
-            h2= publicacion.titulo
+    #busquedaAvanzada.collapse
+        .panel-busqueda
+            h2.panel-titulo Búsqueda avanzada
+            include formularioBusqueda.pug
 
-            p
-                strong Autor: 
-                a(href=`/perfiles/${publicacion.usuario_id}`)= publicacion.autor
-
-            if autenticado && publicacion.usuario_id !== usuarioId
-
-                if publicacion.siguiendo
-
-                    form(action="/seguidores" method="POST")
-
-                        input(
-                            type="hidden"
-                            name="seguido_id"
-                            value=publicacion.usuario_id
-                        )
-
-                        input(
-                            type="hidden"
-                            name="accion"
-                            value="dejar"
-                        )
-
-                        button(type="submit")
-                            | Dejar de seguir
-
-                else
-
-                    form(action="/seguidores" method="POST")
-
-                        input(
-                            type="hidden"
-                            name="seguido_id"
-                            value=publicacion.usuario_id
-                        )
-
-                        button(type="submit")
-                            | Seguir
-
-            if publicacion.descripcion
-
-                p= publicacion.descripcion
-
+    .barra-galeria
+        div
+            a.barra-galeria-enlace(href="/" class=(!soloSeguidos ? "active" : "")) Galería general
             if autenticado
-                div(style="margin: 10px 0;")
+                a.barra-galeria-enlace(href="/?filtro=seguidos" class=(soloSeguidos ? "active" : "")) Siguiendo
+        span.texto-tecnico.text-muted #{publicaciones.length} PUBLICACIONES
 
-                    if publicacion.esFavorito
-                        form(action="/favoritos/eliminar" method="POST")
-                            input(type="hidden" name="publicacion_id" value=publicacion.id)
-                            button(type="submit") Quitar de favoritos
-                    else
-                        form(action="/favoritos" method="POST")
-                            input(type="hidden" name="publicacion_id" value=publicacion.id)
-                            button(type="submit") Agregar a favoritos
+    if !autenticado
+        .alert.alert-secondary.mb-4
+            i.bi.bi-info-circle.me-2
+            | Estás navegando como visitante.
+            a.ms-2(href="/login") Iniciá sesión
+            |  para acceder a todas las imágenes e interactuar con otros usuarios.
 
-                    if colecciones.length > 0
-                        form(action="/colecciones/guardar" method="POST" style="margin-top: 5px;")
-                            input(type="hidden" name="publicacion_id" value=publicacion.id)
+    if !publicaciones.length
+        .estado-vacio
+            i.bi.bi-images
+            if soloSeguidos
+                p.mb-0 No hay publicaciones disponibles de los usuarios que seguís.
+            else if autenticado
+                p.mb-0 No hay publicaciones disponibles.
+            else
+                p.mb-0 No hay publicaciones públicas disponibles.
 
-                            select(name="coleccion_id" required)
-                                option(value="" disabled selected) Seleccionar colección
+    .galeria-fotaza
+        each publicacion in publicaciones
+            article.marco-publicacion
 
-                                each coleccion in colecciones
-                                    option(value=coleccion.id)= coleccion.nombre
+                //- Encabezado de la publicación
+                .marco-contenido.border-bottom
 
-                            button(type="submit") Guardar en colección
-                    else
-                        a(href="/colecciones") Crear una colección
+                    .d-flex.justify-content-between.align-items-center.gap-2
 
-            if autenticado && publicacion.usuario_id === usuarioId
+                        .d-flex.align-items-center.gap-2
 
-                a(href=`/publicaciones/${publicacion.id}/editar`)
-                    | Editar publicación
+                            i.bi.bi-person-circle.fs-3.text-muted
 
-                form(
-                    action=`/publicaciones/${publicacion.id}/eliminar`
-                    method="POST"
-                    onsubmit="return confirm('¿Estás seguro de eliminar esta publicación?');"
-                )
+                            div
 
-                    button(type="submit")
-                        | Eliminar publicación
+                                a.fw-semibold(href=`/perfiles/${publicacion.usuario_id}`)= publicacion.autor
 
-                br
+                                if publicacion.fecha_publicacion
 
-            each imagen in publicacion.imagenes
+                                    .marco-fecha
 
-                if imagen.imagen_base64
+                                        = new Date(publicacion.fecha_publicacion).toLocaleDateString("es-AR")
 
-                    img(
-                        src=imagen.imagen_base64
-                        style="max-width:400px; height:auto;"
-                    )
 
-                if imagen.copyright
+                        if autenticado && publicacion.usuario_id !== usuarioId
 
-                    p Licencia: Con copyright
+                            form(action="/seguidores" method="POST")
 
-                else
+                                input(type="hidden" name="seguido_id" value=publicacion.usuario_id)
 
-                    p Licencia: Sin copyright
+                                if publicacion.siguiendo
 
-                if autenticado && publicacion.usuario_id !== usuarioId
+                                    input(type="hidden" name="accion" value="dejar")
 
-                    form(action="/intereses" method="POST")
-                        input(type="hidden" name="imagen_id" value=imagen.id)
-                        button(type="submit") Me interesa
-                    
-                    details
+                                    button.btn.btn-sm.btn-outline-secondary(type="submit")
 
-                        summary Denunciar imagen
+                                        i.bi.bi-person-check.me-1
+                                        | Siguiendo
 
-                        form(action="/denuncias" method="POST")
+                                else
 
-                            input(
-                                type="hidden"
-                                name="imagen_id"
-                                value=imagen.id
+                                    button.btn.btn-sm.btn-outline-primary(type="submit")
+
+                                        i.bi.bi-person-plus.me-1
+                                        | Seguir
+
+
+                .marco-contenido
+
+                    h2.marco-titulo= publicacion.titulo
+
+                    if publicacion.descripcion
+
+                        p.marco-descripcion= publicacion.descripcion
+
+
+                    //- Favoritos y colecciones
+                    if autenticado
+
+                        .d-flex.flex-wrap.gap-2.mb-3
+
+                            if publicacion.esFavorito
+
+                                form(action="/favoritos/eliminar" method="POST")
+
+                                    input(type="hidden" name="publicacion_id" value=publicacion.id)
+
+                                    button.btn.btn-sm.btn-primary(type="submit" title="Quitar de favoritos")
+
+                                        i.bi.bi-heart-fill.me-1
+                                        | Favorito
+
+                            else
+
+                                form(action="/favoritos" method="POST")
+
+                                    input(type="hidden" name="publicacion_id" value=publicacion.id)
+
+                                    button.btn.btn-sm.btn-outline-primary(type="submit")
+
+                                        i.bi.bi-heart.me-1
+                                        | Favorito
+
+
+                            if colecciones.length > 0
+
+                                .dropdown
+
+                                    button.btn.btn-sm.btn-outline-secondary.dropdown-toggle(type="button" data-bs-toggle="dropdown")
+
+                                        i.bi.bi-folder.me-1
+                                        | Guardar
+
+                                    .dropdown-menu.p-3(style="min-width: 240px;")
+
+                                        form(action="/colecciones/guardar" method="POST")
+
+                                            input(type="hidden" name="publicacion_id" value=publicacion.id)
+
+                                            label.form-label Colección
+
+                                            select.form-select.form-select-sm.mb-2(name="coleccion_id" required)
+
+                                                option(value="" disabled selected) Seleccionar colección
+
+                                                each coleccion in colecciones
+
+                                                    option(value=coleccion.id)= coleccion.nombre
+
+                                            button.btn.btn-primary.btn-sm.w-100(type="submit") Guardar en colección
+
+                            else
+
+                                a.btn.btn-sm.btn-outline-secondary(href="/colecciones")
+
+                                    i.bi.bi-folder-plus.me-1
+                                    | Crear colección
+
+
+                    //- Administración de la publicación propia
+                    if autenticado && publicacion.usuario_id === usuarioId
+
+                        .d-flex.flex-wrap.gap-2.mb-3
+
+                            a.btn.btn-sm.btn-outline-secondary(href=`/publicaciones/${publicacion.id}/editar`)
+
+                                i.bi.bi-pencil.me-1
+                                | Editar
+
+                            form(
+                                action=`/publicaciones/${publicacion.id}/eliminar`
+                                method="POST"
+                                onsubmit="return confirm('¿Estás seguro de eliminar esta publicación?');"
                             )
 
-                            div
-                                label Motivo:
+                                button.btn.btn-sm.btn-outline-danger(type="submit")
 
-                                select(name="motivo_id" required)
+                                    i.bi.bi-trash.me-1
+                                    | Eliminar
 
-                                    option(value="") Seleccioná un motivo
 
-                                    each motivo in motivosDenuncia
-                                        option(value=motivo.id)= motivo.nombre
+                    //- Imágenes de la publicación
+                    each imagen, indice in publicacion.imagenes
 
-                            div
-                                label Justificación:
+                        if indice > 0
 
-                                textarea(
-                                    name="justificacion"
-                                    maxlength="1000"
-                                    required
-                                    rows="3"
+                            hr.my-4
+
+
+                        .marco-cabecera.px-0
+                            span.marco-numero= `FRAME / ${String(imagen.id).padStart(3, "0")}`
+                            span FOTAZA 35
+
+                        if imagen.imagen_base64
+                            .marco-fotografia.px-0
+                                img.imagen-publicacion(
+                                    src=imagen.imagen_base64
+                                    alt=publicacion.titulo
+                                    loading="lazy"
+                                )
+                            .perforaciones-pelicula.mx-0
+
+                        //- Licencia y valoración
+                        .marco-datos.mb-3
+
+                            if imagen.copyright
+
+                                span.licencia-fotografia
+
+                                    i.bi.bi-shield-lock.me-1
+                                    | Con copyright
+
+                            else
+
+                                span.licencia-fotografia
+
+                                    i.bi.bi-unlock.me-1
+                                    | Sin copyright
+
+
+                            span.valoracion-tecnica
+
+                                i.bi.bi-star-fill.me-1
+
+                                strong #{imagen.promedio_valoracion}/5
+
+                                small.text-muted.ms-1 (#{imagen.cantidad_valoraciones})
+
+
+                        //- Interés y denuncia de imagen
+                        if autenticado && publicacion.usuario_id !== usuarioId
+
+                            .d-flex.flex-wrap.gap-2.mb-3
+
+                                form(action="/intereses" method="POST")
+
+                                    input(type="hidden" name="imagen_id" value=imagen.id)
+
+                                    button.btn.btn-sm.btn-primary(type="submit")
+
+                                        i.bi.bi-chat-dots.me-1
+                                        | Me interesa
+
+
+                                button.btn.btn-sm.btn-outline-danger(
+                                    type="button"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target=`#denunciaImagen${imagen.id}`
+                                    aria-expanded="false"
                                 )
 
-                            button(type="submit") Enviar denuncia
+                                    i.bi.bi-flag.me-1
+                                    | Denunciar
 
-                p Valoración promedio: #{imagen.promedio_valoracion}/5
 
-                if autenticado
+                            .collapse(id=`denunciaImagen${imagen.id}`)
 
-                    if publicacion.usuario_id !== usuarioId
+                                .border.rounded.p-3.mb-3
 
-                        form(action="/valoraciones" method="POST")
+                                    h6 Denunciar imagen
 
-                            input(
-                                type="hidden"
-                                name="imagen_id"
-                                value=imagen.id
-                            )
+                                    form(action="/denuncias" method="POST")
 
-                            select(name="puntuacion" required)
-                                option(value="" disabled selected=imagen.valoracion_propia == null) Seleccioná una puntuación
-                                each puntuacion in [1, 2, 3, 4, 5]
-                                    option(value=puntuacion selected=imagen.valoracion_propia === puntuacion)= puntuacion
+                                        input(type="hidden" name="imagen_id" value=imagen.id)
 
-                            button(type="submit")= imagen.valoracion_propia ? "Actualizar valoración" : "Valorar"
+                                        .mb-3
 
-                    h3 Comentarios
-                    
-                    if publicacion.usuario_id === usuarioId
-                        form(action=`/imagenes/${imagen.id}/comentarios` method="POST")
-                            input(type="hidden" name="comentarios_cerrados" value=imagen.comentarios_cerrados ? "false" : "true")
-                            if imagen.comentarios_cerrados
-                                button(type="submit") Abrir comentarios
-                            else
-                                button(type="submit") Cerrar comentarios
+                                            label.form-label Motivo
 
-                    if imagen.comentarios.length
+                                            select.form-select.form-select-sm(name="motivo_id" required)
 
-                        each comentario in imagen.comentarios
+                                                option(value="") Seleccioná un motivo
 
-                            div(style="margin-bottom:15px;")
-
-                                p
-                                    strong #{comentario.nombre}:
-                                    |  #{comentario.comentario}
-                                if comentario.usuario_id !== usuarioId && comentario.usuario_id !== publicacion.usuario_id
-                                    details
-                                        summary Denunciar comentario
-                                        form(action="/denuncias-comentarios" method="POST")
-                                            input(type="hidden" name="comentario_id" value=comentario.id)
-
-                                            label Motivo:
-                                            select(name="motivo_id" required)
-                                                option(value="") Seleccionar motivo
                                                 each motivo in motivosDenuncia
+
                                                     option(value=motivo.id)= motivo.nombre
 
-                                            br
 
-                                            label Justificación:
-                                            textarea(name="justificacion" maxlength="1000" required)
+                                        .mb-3
 
-                                            br
+                                            label.form-label Justificación
 
-                                            button(type="submit") Enviar denuncia
-
-                                            
-                                if comentario.usuario_id === usuarioId
-
-                                    if !imagen.comentarios_cerrados
-
-                                        details
-
-                                            summary Editar comentario
-
-                                            form(
-                                                action=`/comentarios/${comentario.id}/editar`
-                                                method="POST"
+                                            textarea.form-control(
+                                                name="justificacion"
+                                                maxlength="1000"
+                                                required
+                                                rows="3"
                                             )
 
-                                                textarea(
-                                                    name="comentario"
-                                                    maxlength="1000"
-                                                    required
-                                                )= comentario.comentario
+                                        button.btn.btn-sm.btn-danger(type="submit") Enviar denuncia
 
-                                                br
 
-                                                button(type="submit")
-                                                    | Guardar cambios
+                            //- Valoración personal
+                            form(action="/valoraciones" method="POST").mb-3
 
-                                    form(
-                                        action=`/comentarios/${comentario.id}/eliminar`
-                                        method="POST"
-                                        onsubmit="return confirm('¿Estás seguro de eliminar este comentario?');"
-                                    )
+                                input(type="hidden" name="imagen_id" value=imagen.id)
 
-                                        button(type="submit")
-                                            | Eliminar comentario
+                                .input-group.input-group-sm
 
-                    else
+                                    select.form-select(name="puntuacion" required)
 
-                        p Todavía no hay comentarios.
+                                        option(value="" disabled selected=imagen.valoracion_propia == null) Puntuación
 
-                    if imagen.comentarios_cerrados
+                                        each puntuacion in [1, 2, 3, 4, 5]
 
-                        p Los comentarios de esta imagen están cerrados.
+                                            option(value=puntuacion selected=imagen.valoracion_propia === puntuacion)= puntuacion
 
-                    else
+                                    button.btn.btn-outline-primary(type="submit")= imagen.valoracion_propia ? "Actualizar valoración" : "Valorar"
 
-                        form(action="/comentarios" method="POST")
 
-                            input(
-                                type="hidden"
-                                name="imagen_id"
-                                value=imagen.id
-                            )
+                        //- Sección de comentarios
+                        if autenticado
 
-                            textarea(
-                                name="comentario"
-                                placeholder="Escribí un comentario"
-                                maxlength="1000"
-                                required
-                            )
+                            hr
 
-                            br
+                            .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2.mb-3
 
-                            button(type="submit")
-                                | Comentar
+                                button.btn.btn-sm.btn-outline-secondary(
+                                    type="button"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target=`#comentariosImagen${imagen.id}`
+                                    aria-expanded="false"
+                                )
 
-                br
-                br
+                                    i.bi.bi-chat-left-text.me-2
+                                    | Comentarios (#{imagen.comentarios.length})
 
-            hr
+
+                                if publicacion.usuario_id === usuarioId
+
+                                    form(action=`/imagenes/${imagen.id}/comentarios` method="POST")
+
+                                        input(type="hidden" name="comentarios_cerrados" value=imagen.comentarios_cerrados ? "false" : "true")
+
+                                        if imagen.comentarios_cerrados
+
+                                            button.btn.btn-sm.btn-outline-success(type="submit")
+
+                                                i.bi.bi-unlock.me-1
+                                                | Abrir comentarios
+
+                                        else
+
+                                            button.btn.btn-sm.btn-outline-secondary(type="submit")
+
+                                                i.bi.bi-lock.me-1
+                                                | Cerrar comentarios
+
+
+                            .collapse(id=`comentariosImagen${imagen.id}`)
+
+                                if imagen.comentarios.length
+
+                                    each comentario in imagen.comentarios
+
+                                        .border.rounded.p-3.mb-3
+
+                                            .d-flex.align-items-center.gap-2.mb-2
+
+                                                i.bi.bi-person-circle.text-muted
+
+                                                strong= comentario.nombre
+
+                                            p.small.text-break.mb-2= comentario.comentario
+
+
+                                            //- Denuncia de comentarios
+                                            if comentario.usuario_id !== usuarioId && comentario.usuario_id !== publicacion.usuario_id
+
+                                                details
+
+                                                    summary.small.text-danger Denunciar comentario
+
+                                                    form(action="/denuncias-comentarios" method="POST").mt-3
+
+                                                        input(type="hidden" name="comentario_id" value=comentario.id)
+
+                                                        .mb-2
+
+                                                            label.form-label.small Motivo
+
+                                                            select.form-select.form-select-sm(name="motivo_id" required)
+
+                                                                option(value="") Seleccionar motivo
+
+                                                                each motivo in motivosDenuncia
+
+                                                                    option(value=motivo.id)= motivo.nombre
+
+                                                        .mb-2
+
+                                                            label.form-label.small Justificación
+
+                                                            textarea.form-control.form-control-sm(
+                                                                name="justificacion"
+                                                                maxlength="1000"
+                                                                required
+                                                                rows="3"
+                                                            )
+
+                                                        button.btn.btn-sm.btn-danger(type="submit") Enviar denuncia
+
+
+                                            //- Edición y eliminación de comentarios propios
+                                            if comentario.usuario_id === usuarioId
+
+                                                if !imagen.comentarios_cerrados
+
+                                                    details.mb-2
+
+                                                        summary.small.valoracion Editar comentario
+
+                                                        form(
+                                                            action=`/comentarios/${comentario.id}/editar`
+                                                            method="POST"
+                                                        ).mt-2
+
+                                                            textarea.form-control.form-control-sm.mb-2(
+                                                                name="comentario"
+                                                                maxlength="1000"
+                                                                required
+                                                                rows="3"
+                                                            )= comentario.comentario
+
+                                                            button.btn.btn-sm.btn-primary(type="submit") Guardar cambios
+
+
+                                                form(
+                                                    action=`/comentarios/${comentario.id}/eliminar`
+                                                    method="POST"
+                                                    onsubmit="return confirm('¿Estás seguro de eliminar este comentario?');"
+                                                )
+
+                                                    button.btn.btn-sm.btn-outline-danger(type="submit")
+
+                                                        i.bi.bi-trash.me-1
+                                                        | Eliminar
+
+
+                                else
+
+                                    p.small.text-muted Todavía no hay comentarios.
+
+
+                                if imagen.comentarios_cerrados
+
+                                    .alert.alert-secondary.small.mb-0
+
+                                        i.bi.bi-lock.me-2
+                                        | Los comentarios de esta imagen están cerrados.
+
+                                else
+
+                                    form(action="/comentarios" method="POST")
+
+                                        input(type="hidden" name="imagen_id" value=imagen.id)
+
+                                        textarea.form-control.form-control-sm.mb-2(
+                                            name="comentario"
+                                            placeholder="Escribí un comentario..."
+                                            maxlength="1000"
+                                            required
+                                            rows="3"
+                                        )
+
+                                        button.btn.btn-sm.btn-primary(type="submit")
+
+                                            i.bi.bi-send.me-1
+                                            | Comentar

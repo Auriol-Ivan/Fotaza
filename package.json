@@ -7,7 +7,11 @@
     "dev": "node app.js"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/space-grotesk": "^5.3.1",
     "bcrypt": "^6.0.0",
+    "bootstrap": "5.3",
+    "bootstrap-icons": "^1.13.2",
     "dotenv": "^16.0.0",
     "express": "^4.22.3",
     "express-rate-limit": "^8.7.6",

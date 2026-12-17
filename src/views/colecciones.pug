@@ -1,62 +1,204 @@
-doctype html
-html
-    head
-        meta(charset="UTF-8")
-        title Mis colecciones - Fotaza
+extends layout
 
-    body
+block contenido
 
-        h1 Mis colecciones
+    .encabezado-seccion
 
-        p Usuario: #{usuario}
+        div
 
-        a(href="/") Volver al inicio
-        br
-        a(href="/favoritos") Mis favoritos
+            span.codigo-seccion 02 / Mi espacio / Colecciones
 
-        hr
+            h1.titulo-pagina El archivo personal.
 
-        h2 Crear colección
+            p.subtitulo-pagina Organizá tus publicaciones guardadas en colecciones privadas.
+
+        a.btn.btn-outline-primary(href="/favoritos")
+
+            i.bi.bi-heart.me-2
+
+            | Mis favoritos
+
+
+    //- Creación de colecciones
+    .panel-fotaza.mb-4
+
+        .panel-titulo.mb-4
+
+            span.codigo-seccion 01 / Organización
+
+            h4.mt-2 Nueva colección
+
+            p.small.text-muted.mb-0
+
+                | Creá un espacio para reunir fotografías según tus intereses.
+
 
         form(action="/colecciones" method="POST")
 
-            label(for="nombre") Nombre:
-            input#nombre(type="text" name="nombre" maxlength="100" required)
+            .row.g-3.align-items-end
 
-            button(type="submit") Crear colección
+                .col-8
 
-        hr
+                    label.form-label(for="nombre") Nombre de la colección
 
-        h2 Colecciones guardadas
+                    input#nombre.form-control(
+                        type="text"
+                        name="nombre"
+                        maxlength="100"
+                        placeholder="Ej: Paisajes, fotografía urbana, inspiración..."
+                        required
+                    )
 
-        if colecciones.length === 0
+                .col-4
 
-            p Todavía no tenés colecciones.
+                    button.btn.btn-primary.w-100(type="submit")
 
-        else
+                        i.bi.bi-folder-plus.me-2
+
+                        | Crear colección
+
+
+    //- Listado de colecciones
+    .barra-galeria
+
+        span.texto-tecnico.text-muted
+
+            i.bi.bi-collection.texto-cobre.me-2
+
+            | COLECCIONES PERSONALES
+
+        span.texto-tecnico.texto-cobre
+
+            | #{String(colecciones.length).padStart(2, "0")} COLECCIONES
+
+
+    if colecciones.length === 0
+
+        .estado-vacio
+
+            i.bi.bi-folder2-open
+
+            h4.mt-3 Tu archivo está esperando.
+
+            p.text-muted.mb-0
+
+                | Creá tu primera colección para empezar a organizar tus publicaciones favoritas.
+
+
+    else
+
+        .row.g-4
 
             each coleccion in colecciones
 
-                div(style="border: 1px solid #ccc; padding: 15px; margin-bottom: 20px;")
+                .col-4
 
-                    h3= coleccion.nombre
+                    article.marco-publicacion.h-100.d-flex.flex-column
 
-                    p Publicaciones: #{coleccion.cantidad_publicaciones}
+                        .marco-cabecera
 
-                    p Fecha de creación: #{new Date(coleccion.fecha).toLocaleDateString("es-AR")}
+                            span.marco-numero
 
-                    a(href=`/colecciones/${coleccion.id}`) Ver colección
+                                | ARCHIVO / #{String(coleccion.id).padStart(3, "0")}
 
-                    details(style="margin-top: 10px;")
+                            span PRIVADO
 
-                        summary Cambiar nombre
 
-                        form(action=`/colecciones/${coleccion.id}/editar` method="POST")
+                        //- Identificación de la colección
+                        .marco-fotografia
 
-                            input(type="text" name="nombre" value=coleccion.nombre maxlength="100" required)
+                            .text-center.py-4(
+                                style="background:var(--fotaza-negativo);"
+                            )
 
-                            button(type="submit") Guardar cambios
+                                i.bi.bi-folder2-open.display-3.texto-cobre
 
-                    form(action=`/colecciones/${coleccion.id}/eliminar` method="POST" style="margin-top: 10px;" onsubmit="return confirm('¿Seguro que querés eliminar esta colección?');")
+                                .texto-tecnico.text-muted.mt-3
 
-                        button(type="submit") Eliminar colección
+                                    | #{String(coleccion.cantidad_publicaciones).padStart(2, "0")} PUBLICACIONES
+
+
+                        .perforaciones-pelicula(
+                            aria-hidden="true"
+                        )
+
+
+                        .marco-contenido.d-flex.flex-column.flex-grow-1
+
+                            h3.marco-titulo= coleccion.nombre
+
+
+                            .texto-tecnico.text-muted.mb-4
+
+                                i.bi.bi-calendar3.me-2
+
+                                | #{new Date(coleccion.fecha).toLocaleDateString("es-AR")}
+
+
+                            .mt-auto
+
+                                a.btn.btn-outline-primary.w-100(
+                                    href=`/colecciones/${coleccion.id}`
+                                )
+
+                                    i.bi.bi-folder2-open.me-2
+
+                                    | Abrir colección
+
+
+                                hr.my-3
+
+
+                                //- Cambiar nombre
+                                details.mb-3
+
+                                    summary.small.text-muted(
+                                        style="cursor:pointer;"
+                                    )
+
+                                        i.bi.bi-pencil-square.me-2
+
+                                        | Cambiar nombre
+
+
+                                    form.mt-3(
+                                        action=`/colecciones/${coleccion.id}/editar`
+                                        method="POST"
+                                    )
+
+                                        label.form-label.small(
+                                            for=`nombre_${coleccion.id}`
+                                        ) Nuevo nombre
+
+                                        input.form-control.form-control-sm.mb-2(
+                                            id=`nombre_${coleccion.id}`
+                                            type="text"
+                                            name="nombre"
+                                            value=coleccion.nombre
+                                            maxlength="100"
+                                            required
+                                        )
+
+                                        button.btn.btn-outline-primary.btn-sm.w-100(
+                                            type="submit"
+                                        )
+
+                                            i.bi.bi-check-lg.me-2
+
+                                            | Guardar cambios
+
+
+                                //- Eliminar colección
+                                form(
+                                    action=`/colecciones/${coleccion.id}/eliminar`
+                                    method="POST"
+                                    onsubmit="return confirm('¿Seguro que querés eliminar esta colección?');"
+                                )
+
+                                    button.btn.btn-outline-danger.btn-sm.w-100(
+                                        type="submit"
+                                    )
+
+                                        i.bi.bi-trash.me-2
+
+                                        | Eliminar colección

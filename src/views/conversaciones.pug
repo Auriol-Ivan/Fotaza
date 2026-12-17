@@ -1,39 +1,145 @@
-doctype html
-html(lang="es")
-    head
-        meta(charset="UTF-8")
-        title Mis conversaciones - Fotaza
-    body
-        h1 Mis conversaciones
+extends layout
 
-        p Usuario conectado: #{usuario}
+block contenido
 
-        a(href="/") Volver al inicio
+    .encabezado-seccion
 
-        hr
+        div
 
-        if conversaciones.length === 0
-            p Todavía no tenés conversaciones.
-        else
+            span.codigo-seccion 02 / Mi espacio / Mensajes
+
+            h1.titulo-pagina Más allá de la fotografía.
+
+            p.subtitulo-pagina Conversaciones que nacen de una mirada compartida.
+
+        a.btn.btn-outline-secondary(href="/")
+
+            i.bi.bi-arrow-left.me-2
+
+            | Volver a la galería
+
+
+    .barra-galeria
+
+        span.texto-tecnico.text-muted
+
+            i.bi.bi-chat-dots.texto-cobre.me-2
+
+            | BANDEJA DE CONVERSACIONES
+
+        span.texto-tecnico.texto-cobre
+
+            | #{String(conversaciones.length).padStart(2, "0")} CONVERSACIONES
+
+
+    if conversaciones.length === 0
+
+        .estado-vacio
+
+            i.bi.bi-chat-dots
+
+            h4.mt-3 Todavía no tenés conversaciones.
+
+            p.text-muted
+
+                | Mostrá tu interés por una fotografía para iniciar una conversación privada con su autor.
+
+            a.btn.btn-primary.mt-2(href="/")
+
+                i.bi.bi-grid.me-2
+
+                | Explorar la galería
+
+
+    else
+
+        .d-flex.flex-column.gap-3
+
             each conversacion in conversaciones
-                div(style="border: 1px solid #ccc; padding: 15px; margin-bottom: 15px;")
-                    h2= conversacion.titulo
 
-                    p Imagen: ##{conversacion.imagen_id}
+                - const interesEnviado = conversacion.interesado_id === usuarioId
 
-                    if conversacion.interesado_id === usuarioId
-                        p
-                            strong Interés enviado
-                        p
-                            | Autor: 
-                            a(href=`/perfiles/${conversacion.autor_id}`)= conversacion.autor
-                    else
-                        p
-                            strong Interés recibido
-                        p
-                            | Usuario interesado: 
-                            a(href=`/perfiles/${conversacion.interesado_id}`)= conversacion.interesado
+                - const interlocutorId = interesEnviado ? conversacion.autor_id : conversacion.interesado_id
 
-                    p Fecha: #{new Date(conversacion.fecha).toLocaleString("es-AR")}
+                - const interlocutor = interesEnviado ? conversacion.autor : conversacion.interesado
 
-                    a(href=`/conversaciones/${conversacion.id}`) Abrir conversación
+
+                article.panel-fotaza
+
+                    .d-flex.align-items-center.gap-4
+
+                        //- Identificación del interlocutor
+                        .flex-shrink-0.text-center
+
+                            i.bi.bi-person-circle.display-5.text-muted
+
+
+                        //- Información de la conversación
+                        .flex-grow-1.overflow-hidden
+
+                            .d-flex.align-items-center.flex-wrap.gap-3.mb-2
+
+                                span.texto-tecnico.texto-cobre
+
+                                    | CONVERSACIÓN / #{String(conversacion.id).padStart(3, "0")}
+
+                                if interesEnviado
+
+                                    span.badge.border.text-muted
+
+                                        i.bi.bi-arrow-up-right.me-1
+
+                                        | Interés enviado
+
+                                else
+
+                                    span.badge.border.texto-cobre
+
+                                        i.bi.bi-arrow-down-left.me-1
+
+                                        | Interés recibido
+
+
+                            h4.text-break.mb-2= conversacion.titulo
+
+
+                            .d-flex.align-items-center.flex-wrap.gap-3.mb-3
+
+                                span.text-muted.small
+
+                                    if interesEnviado
+
+                                        | Autor:
+
+                                    else
+
+                                        | Usuario interesado:
+
+                                    a.ms-2(href=`/perfiles/${interlocutorId}`)
+
+                                        = interlocutor
+
+
+                            .d-flex.align-items-center.flex-wrap.gap-4
+
+                                span.texto-tecnico.text-muted
+
+                                    i.bi.bi-image.me-2
+
+                                    | FRAME / #{String(conversacion.imagen_id).padStart(3, "0")}
+
+                                span.texto-tecnico.text-muted
+
+                                    i.bi.bi-clock.me-2
+
+                                    | #{new Date(conversacion.fecha).toLocaleString("es-AR")}
+
+
+                        //- Acceso a la conversación
+                        a.btn.btn-outline-primary.flex-shrink-0(
+                            href=`/conversaciones/${conversacion.id}`
+                        )
+
+                            i.bi.bi-chat-dots.me-2
+
+                            | Abrir conversación

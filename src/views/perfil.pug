@@ -1,98 +1,395 @@
-doctype html
-html(lang="es")
-    head
-        meta(charset="UTF-8")
-        title Perfil de #{perfil.nombre} - Fotaza
+extends layout
 
-    body
-        a(href="/") Volver al inicio
+block contenido
 
-        if !autenticado
-            p
-                a(href="/login") Iniciar sesión
+    //- Encabezado de sección
+    .encabezado-seccion
 
-        hr
+        div
 
-        h1= perfil.nombre
+            span.codigo-seccion 01 / Explorar / Fotógrafos
 
-        if perfil.foto_perfil
-            img(
-                src=perfil.foto_perfil
-                alt="Foto de perfil"
-                style="width: 120px; height: 120px; object-fit: cover; border-radius: 50%;"
-            )
+            if esPerfilPropio
 
-        if perfil.biografia
-            p= perfil.biografia
-        else
-            p Sin biografía.
+                h1.titulo-pagina Mi espacio creativo.
 
-        if perfil.fecha_registro
-            p Miembro desde: #{new Date(perfil.fecha_registro).toLocaleDateString("es-AR")}
+                p.subtitulo-pagina Tu mirada, tu historia, tu archivo fotográfico.
 
-        p
-            strong Seguidores: 
-            | #{cantidadSeguidores}
+            else
 
-        p
-            strong Seguidos: 
-            | #{cantidadSeguidos}
+                h1.titulo-pagina Detrás del objetivo.
 
-        if esPerfilPropio
-            p Este es tu perfil.
+                p.subtitulo-pagina Conocé al fotógrafo detrás de las imágenes.
 
-        if autenticado && !esPerfilPropio
-            form(action="/seguidores" method="POST")
-                input(type="hidden" name="seguido_id" value=perfil.id)
-                input(type="hidden" name="origen" value="perfil")
+        a.btn.btn-outline-secondary(href="/")
 
-                if siguiendo
-                    input(type="hidden" name="accion" value="dejar")
-                    button(type="submit") Dejar de seguir
+            i.bi.bi-arrow-left.me-2
+            | Volver a la galería
+
+
+    //- Ficha del fotógrafo
+    .panel-fotaza.mb-4
+
+        .d-flex.justify-content-between.align-items-center.mb-4
+
+            span.texto-tecnico.texto-cobre
+
+                | AUTOR / #{String(perfil.id).padStart(3, "0")}
+
+            if esPerfilPropio
+
+                span.texto-tecnico.text-muted
+
+                    i.bi.bi-person-check.me-2
+
+                    | PERFIL PERSONAL
+
+            else
+
+                span.texto-tecnico.text-muted COMUNIDAD FOTAZA
+
+
+        .d-flex.align-items-center.gap-4
+
+            //- Retrato del fotógrafo
+            div(style="width: 160px; flex-shrink: 0;")
+
+                .marco-publicacion
+
+                    .marco-cabecera
+
+                        span.marco-numero RETRATO
+
+                        span 01
+
+                    .marco-fotografia
+
+                        if perfil.foto_perfil
+
+                            img(
+                                src=perfil.foto_perfil
+                                alt=`Foto de perfil de ${perfil.nombre}`
+                                style="width: 100%; aspect-ratio: 1; object-fit: cover;"
+                            )
+
+                        else
+
+                            .d-flex.align-items-center.justify-content-center(
+                                style="width: 100%; aspect-ratio: 1; background-color: var(--fotaza-negativo);"
+                            )
+
+                                i.bi.bi-person.text-muted(style="font-size: 4rem;")
+
+                    .perforaciones-pelicula(aria-hidden="true")
+
+
+            //- Información personal
+            .flex-grow-1(style="min-width: 0;")
+
+                span.texto-tecnico.text-muted FOTÓGRAFO
+
+                h2.display-6.fw-bold.mt-2.mb-3.text-break= perfil.nombre
+
+                if perfil.biografia
+
+                    p.text-break.mb-3= perfil.biografia
+
                 else
-                    input(type="hidden" name="accion" value="seguir")
-                    button(type="submit") Seguir
 
-        hr
+                    p.text-muted.mb-3 Sin biografía.
 
-        h2 Publicaciones
+                if perfil.fecha_registro
 
-        if !autenticado
-            p Solo estás viendo imágenes sin copyright.
+                    .texto-tecnico.text-muted
 
-        if !publicaciones.length
-            p No hay publicaciones disponibles.
+                        i.bi.bi-calendar3.me-2
 
-        each publicacion in publicaciones
+                        | MIEMBRO DESDE / #{new Date(perfil.fecha_registro).toLocaleDateString("es-AR")}
 
-            h3= publicacion.titulo
 
-            if publicacion.descripcion
-                p= publicacion.descripcion
+            //- Acciones del perfil
+            if autenticado && esPerfilPropio
 
-            each imagen in publicacion.imagenes
+                a.btn.btn-outline-primary.flex-shrink-0(href="/perfiles/editar")
 
-                if imagen.imagen_base64
-                    img(
-                        src=imagen.imagen_base64
-                        alt=publicacion.titulo
-                        style="max-width: 400px; height: auto;"
+                    i.bi.bi-pencil-square.me-2
+
+                    | Editar perfil
+
+            else if autenticado && !esPerfilPropio
+
+                form.flex-shrink-0(action="/seguidores" method="POST")
+
+                    input(
+                        type="hidden"
+                        name="seguido_id"
+                        value=perfil.id
                     )
 
-                if imagen.copyright
-                    p Imagen protegida por copyright.
-                else
-                    p Imagen sin copyright.
+                    input(
+                        type="hidden"
+                        name="origen"
+                        value="perfil"
+                    )
 
-                if imagen.cantidad_valoraciones > 0
-                    p Valoración promedio: #{imagen.promedio_valoracion}/5 (#{imagen.cantidad_valoraciones} valoraciones)
-                else
-                    p Sin valoraciones todavía.
+                    if siguiendo
 
-                if autenticado && imagen.valoracion_propia != null
-                    p Tu valoración: #{imagen.valoracion_propia}/5
+                        input(type="hidden" name="accion" value="dejar")
 
-                br
-                br
+                        button.btn.btn-outline-secondary(type="submit")
 
-            hr
+                            i.bi.bi-person-check.me-2
+
+                            | Dejar de seguir
+
+                    else
+
+                        input(type="hidden" name="accion" value="seguir")
+
+                        button.btn.btn-primary(type="submit")
+
+                            i.bi.bi-person-plus.me-2
+
+                            | Seguir fotógrafo
+
+
+        hr.my-4
+
+
+        //- Estadísticas del fotógrafo
+        .row.text-center.py-2
+
+            .col-4.border-end
+
+                i.bi.bi-images.texto-cobre.fs-4
+
+                .display-6.mt-2.mb-1(
+                    style="font-family: var(--fuente-tecnica);"
+                )= String(publicaciones.length).padStart(2, "0")
+
+                span.texto-tecnico.text-muted PUBLICACIONES VISIBLES
+
+
+            .col-4.border-end
+
+                i.bi.bi-people.texto-cobre.fs-4
+
+                .display-6.mt-2.mb-1(
+                    style="font-family: var(--fuente-tecnica);"
+                )= String(cantidadSeguidores).padStart(2, "0")
+
+                span.texto-tecnico.text-muted SEGUIDORES
+
+
+            .col-4
+
+                i.bi.bi-person-check.texto-cobre.fs-4
+
+                .display-6.mt-2.mb-1(
+                    style="font-family: var(--fuente-tecnica);"
+                )= String(cantidadSeguidos).padStart(2, "0")
+
+                span.texto-tecnico.text-muted SEGUIDOS
+
+
+    //- Encabezado de la exposición personal
+    .encabezado-seccion.mt-5
+
+        div
+
+            span.codigo-seccion Archivo / Colección personal
+
+            if esPerfilPropio
+
+                h2.mb-2 Mi exposición.
+
+                p.subtitulo-pagina Todas las fotografías que compartiste con la comunidad.
+
+            else
+
+                h2.mb-2 Su exposición.
+
+                p.subtitulo-pagina Una colección de momentos a través de su objetivo.
+
+        if esPerfilPropio
+
+            a.btn.btn-outline-primary(href="/publicaciones/nueva")
+
+                i.bi.bi-plus-lg.me-2
+
+                | Nueva publicación
+
+
+    //- Restricciones para visitantes
+    if !autenticado
+
+        .alert.alert-secondary.mb-4
+
+            i.bi.bi-info-circle.me-2
+
+            | Estás explorando el archivo público de este fotógrafo.
+
+            a.ms-2(href="/login") Iniciá sesión
+
+            |  para acceder a todas sus imágenes.
+
+
+    //- Contador de publicaciones
+    .barra-galeria
+
+        .texto-tecnico.text-muted
+
+            i.bi.bi-grid.texto-cobre.me-2
+
+            | ARCHIVO FOTOGRÁFICO
+
+        .texto-tecnico.text-muted
+
+            span.texto-cobre.fw-semibold= String(publicaciones.length).padStart(2, "0")
+
+            |  / PUBLICACIONES
+
+
+    //- Estado vacío
+    if !publicaciones.length
+
+        .estado-vacio
+
+            i.bi.bi-images
+
+            h4 Todavía no hay fotografías disponibles.
+
+            if esPerfilPropio
+
+                p.mb-4 Tu exposición comienza con una fotografía.
+
+                a.btn.btn-primary(href="/publicaciones/nueva")
+
+                    i.bi.bi-plus-lg.me-2
+
+                    | Publicar fotografías
+
+            else
+
+                p.mb-0 No hay fotografías disponibles para mostrar.
+
+
+    //- Exposición fotográfica
+    else
+
+        .galeria-fotaza
+
+            each publicacion in publicaciones
+
+                article.marco-publicacion
+
+                    .marco-contenido
+
+                        h3.marco-titulo= publicacion.titulo
+
+                        if publicacion.fecha_publicacion
+
+                            .marco-fecha
+
+                                i.bi.bi-calendar3.me-2
+
+                                = new Date(publicacion.fecha_publicacion).toLocaleDateString("es-AR")
+
+                        if publicacion.descripcion
+
+                            p.marco-descripcion.mb-0= publicacion.descripcion
+
+
+                    each imagen, indice in publicacion.imagenes
+
+                        if indice > 0
+
+                            hr.mx-3.my-2
+
+
+                        //- Identificación del negativo
+                        .marco-cabecera
+
+                            span.marco-numero
+
+                                | FRAME / #{String(imagen.id).padStart(3, "0")}
+
+                            span FOTAZA 35
+
+
+                        //- Fotografía
+                        .marco-fotografia
+
+                            if imagen.imagen_base64
+
+                                img.imagen-publicacion(
+                                    src=imagen.imagen_base64
+                                    alt=publicacion.titulo
+                                    loading="lazy"
+                                )
+
+
+                        .perforaciones-pelicula(aria-hidden="true")
+
+
+                        .marco-contenido.pt-2
+
+                            //- Licencia y valoración promedio
+                            .marco-datos
+
+                                if imagen.copyright
+
+                                    span.licencia-fotografia
+
+                                        i.bi.bi-shield-lock.me-2
+
+                                        | Con copyright
+
+                                else
+
+                                    span.licencia-fotografia
+
+                                        i.bi.bi-unlock.me-2
+
+                                        | Sin copyright
+
+
+                                if imagen.cantidad_valoraciones > 0
+
+                                    span.valoracion-tecnica
+
+                                        i.bi.bi-star-fill.me-2
+
+                                        strong #{imagen.promedio_valoracion}/5
+
+                                        span.text-muted.ms-2 (#{imagen.cantidad_valoraciones})
+
+                                else
+
+                                    span.texto-tecnico.text-muted
+
+                                        i.bi.bi-star.me-2
+
+                                        | Sin valoraciones
+
+
+                            //- Valoración personal
+                            if autenticado && imagen.valoracion_propia != null
+
+                                .d-flex.justify-content-between.align-items-center.flex-wrap.gap-2.mt-3
+
+                                    span.texto-tecnico.text-muted TU VALORACIÓN
+
+                                    span.valoracion-tecnica
+
+                                        each estrella in [1, 2, 3, 4, 5]
+
+                                            if estrella <= imagen.valoracion_propia
+
+                                                i.bi.bi-star-fill.me-1
+
+                                            else
+
+                                                i.bi.bi-star.me-1
+
+                                        span.ms-2 #{imagen.valoracion_propia}/5

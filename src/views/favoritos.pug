@@ -1,82 +1,262 @@
-doctype html
-html
-    head
-        meta(charset="UTF-8")
-        title Mis favoritos - Fotaza
+extends layout
 
-    body
+block contenido
 
-        h1 Mis favoritos
+    .encabezado-seccion
 
-        p Usuario: #{usuario}
+        div
 
-        a(href="/") Volver al inicio
-        br
-        a(href="/colecciones") Mis colecciones
+            span.codigo-seccion 02 / Mi espacio / Favoritos
 
-        hr
+            h1.titulo-pagina Miradas que permanecen.
 
-        if publicaciones.length === 0
+            p.subtitulo-pagina Tu selección personal de fotografías y publicaciones favoritas.
 
-            p Todavía no tenés publicaciones favoritas.
+        a.btn.btn-outline-primary(href="/colecciones")
 
-        else
+            i.bi.bi-collection.me-2
+
+            | Mis colecciones
+
+
+    .barra-galeria
+
+        span.texto-tecnico.text-muted
+
+            i.bi.bi-heart.texto-cobre.me-2
+
+            | ARCHIVO PERSONAL
+
+        span.texto-tecnico.texto-cobre
+
+            | #{String(publicaciones.length).padStart(2, "0")} PUBLICACIONES GUARDADAS
+
+
+    if publicaciones.length === 0
+
+        .estado-vacio
+
+            i.bi.bi-heart
+
+            h4.mt-3 Tu archivo todavía está vacío.
+
+            p.text-muted
+
+                | Guardá las publicaciones que más te gusten para volver a encontrarlas en este espacio.
+
+            a.btn.btn-primary.mt-2(href="/")
+
+                i.bi.bi-grid.me-2
+
+                | Explorar la galería
+
+
+    else
+
+        .galeria-fotaza
 
             each publicacion in publicaciones
 
-                div(style="border: 1px solid #ccc; padding: 15px; margin-bottom: 20px;")
+                article.marco-publicacion
 
-                    h2= publicacion.titulo
+                    //- Información de la publicación
+                    .marco-contenido
 
-                    p
-                        | Autor: 
-                        a(href=`/perfiles/${publicacion.usuario_id}`)= publicacion.autor
+                        h2.marco-titulo= publicacion.titulo
 
-                    if publicacion.descripcion
+                        .marco-autor.mb-3
 
-                        p= publicacion.descripcion
+                            i.bi.bi-person-circle
 
-                    form(action="/favoritos/eliminar" method="POST")
+                            a(href=`/perfiles/${publicacion.usuario_id}`)
 
-                        input(type="hidden" name="publicacion_id" value=publicacion.id)
-                        input(type="hidden" name="origen" value="favoritos")
+                                = publicacion.autor
 
-                        button(type="submit") Quitar de favoritos
 
-                    if colecciones.length > 0
+                        if publicacion.descripcion
 
-                        form(action="/colecciones/guardar" method="POST" style="margin-top: 5px;")
+                            p.marco-descripcion.mb-0
 
-                            input(type="hidden" name="publicacion_id" value=publicacion.id)
-                            input(type="hidden" name="origen" value="favoritos")
+                                = publicacion.descripcion
 
-                            select(name="coleccion_id" required)
 
-                                option(value="" disabled selected) Seleccionar colección
+                    //- Fotografías de la publicación
+                    each imagen, indice in publicacion.imagenes
 
-                                each coleccion in colecciones
+                        if indice > 0
 
-                                    option(value=coleccion.id)= coleccion.nombre
+                            hr.mx-3.my-2
 
-                            button(type="submit") Guardar en colección
 
-                    else
+                        .marco-cabecera
 
-                        p
-                            a(href="/colecciones") Crear una colección
+                            span.marco-numero
 
-                    each imagen in publicacion.imagenes
+                                | FRAME / #{String(imagen.id).padStart(3, "0")}
 
-                        div(style="margin-top: 15px;")
+                            span FOTAZA 35
 
-                            img(src=imagen.imagen_base64 alt=publicacion.titulo style="max-width: 400px; width: 100%;")
 
-                            if imagen.copyright
+                        .marco-fotografia
 
-                                p Imagen protegida por copyright
+                            img.imagen-publicacion(
+                                src=imagen.imagen_base64
+                                alt=publicacion.titulo
+                                loading="lazy"
+                            )
 
-                            else
 
-                                p Imagen sin copyright
+                        .perforaciones-pelicula(
+                            aria-hidden="true"
+                        )
 
-                            p Valoración: #{imagen.promedio_valoracion}/5 (#{imagen.cantidad_valoraciones} valoraciones)
+
+                        .marco-contenido.pt-2
+
+                            .marco-datos
+
+                                if imagen.copyright
+
+                                    span.licencia-fotografia
+
+                                        i.bi.bi-shield-lock.me-2
+
+                                        | Con copyright
+
+                                else
+
+                                    span.licencia-fotografia
+
+                                        i.bi.bi-unlock.me-2
+
+                                        | Sin copyright
+
+
+                                if Number(imagen.cantidad_valoraciones) > 0
+
+                                    span.valoracion-tecnica
+
+                                        i.bi.bi-star-fill.me-2
+
+                                        | #{Number(imagen.promedio_valoracion).toFixed(1)}/5
+
+                                        span.text-muted.ms-2
+
+                                            | (#{imagen.cantidad_valoraciones})
+
+                                else
+
+                                    span.texto-tecnico.text-muted
+
+                                        i.bi.bi-star.me-2
+
+                                        | Sin valoraciones
+
+
+                    //- Acciones sobre la publicación
+                    .marco-contenido.pt-0
+
+                        .marco-acciones
+
+                            form(
+                                action="/favoritos/eliminar"
+                                method="POST"
+                            )
+
+                                input(
+                                    type="hidden"
+                                    name="publicacion_id"
+                                    value=publicacion.id
+                                )
+
+                                input(
+                                    type="hidden"
+                                    name="origen"
+                                    value="favoritos"
+                                )
+
+                                button.accion-fotaza.activa(
+                                    type="submit"
+                                )
+
+                                    i.bi.bi-heart-fill
+
+                                    | Quitar de favoritos
+
+
+                        hr.my-3
+
+
+                        //- Guardar en una colección
+                        if colecciones.length > 0
+
+                            form(
+                                action="/colecciones/guardar"
+                                method="POST"
+                            )
+
+                                input(
+                                    type="hidden"
+                                    name="publicacion_id"
+                                    value=publicacion.id
+                                )
+
+                                input(
+                                    type="hidden"
+                                    name="origen"
+                                    value="favoritos"
+                                )
+
+
+                                label.form-label.small(
+                                    for=`coleccion_${publicacion.id}`
+                                )
+
+                                    i.bi.bi-collection.texto-cobre.me-2
+
+                                    | Organizar en una colección
+
+
+                                .d-flex.gap-2
+
+                                    select.form-select.form-select-sm(
+                                        id=`coleccion_${publicacion.id}`
+                                        name="coleccion_id"
+                                        required
+                                    )
+
+                                        option(
+                                            value=""
+                                            disabled
+                                            selected
+                                        ) Seleccionar colección
+
+                                        each coleccion in colecciones
+
+                                            option(
+                                                value=coleccion.id
+                                            )= coleccion.nombre
+
+
+                                    button.btn.btn-outline-primary.btn-sm.flex-shrink-0(
+                                        type="submit"
+                                    )
+
+                                        i.bi.bi-bookmark-plus.me-2
+
+                                        | Guardar
+
+
+                        else
+
+                            p.small.text-muted.mb-2
+
+                                | Organizá tus publicaciones favoritas en colecciones personales.
+
+                            a.btn.btn-outline-primary.btn-sm(
+                                href="/colecciones"
+                            )
+
+                                i.bi.bi-folder-plus.me-2
+
+                                | Crear una colección

@@ -2,6 +2,7 @@ import express from "express";
 import dotenv from "dotenv";
 import bcrypt from "bcrypt";
 import session from "express-session";
+import multer from "multer";
 
 import usuariosRoutes from "./src/routes/usuariosRoutes.js";
 import publicacionesRoutes from "./src/routes/publicacionesRoutes.js";
@@ -23,14 +24,14 @@ import {
     obtenerPublicacionesDeSeguidos,
     buscarPublicacionesAvanzada
 } from "./src/models/publicacionesModel.js";
-import { obtenerUsuarioPorEmail, obtenerUsuarioPorId } from "./src/models/usuariosModel.js";
+import { obtenerUsuarioPorEmail } from "./src/models/usuariosModel.js";
 import { obtenerComentariosPorImagen } from "./src/models/comentariosModel.js";
 import { existeSeguimiento } from "./src/models/seguidoresModel.js";
 import { obtenerMotivosDenuncia } from "./src/models/denunciasComentariosModel.js";
-import { contarNotificacionesNoLeidas } from "./src/models/notificacionesModel.js";
 import { obtenerIdsFavoritos } from "./src/models/favoritosModel.js";
 import { obtenerColecciones } from "./src/models/coleccionesModel.js";
-import { mostrarPerfil } from "./src/controllers/perfilesController.js";
+import { mostrarPerfil, mostrarEditarPerfil, guardarPerfil } from "./src/controllers/perfilesController.js";
+import { cargarSesion, requiereAutenticacion } from "./src/middlewares/authMiddleware.js";
 
 dotenv.config();
 
@@ -39,6 +40,70 @@ const PORT = process.env.PORT;
 const SESSION_SECRET = process.env.SESSION_SECRET;
 const esProduccion = process.env.NODE_ENV === "production";
 
+const uploadAvatar = multer({
+
+    storage: multer.memoryStorage(),
+
+    limits: {
+        fileSize: 5 * 1024 * 1024,
+        files: 1
+    },
+
+    fileFilter: (req, file, callback) => {
+
+        const formatosPermitidos = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (!formatosPermitidos.includes(file.mimetype)) {
+
+            return callback(
+                new Error("Solo se permiten imágenes JPEG, PNG y WebP.")
+            );
+
+        }
+
+        callback(null, true);
+
+    }
+
+});
+
+
+function cargarAvatar(req, res, next) {
+
+    uploadAvatar.single("foto_perfil")(req, res, error => {
+
+        if (error) {
+
+            const mensaje = error.code === "LIMIT_FILE_SIZE"
+                ? "La fotografía no puede superar los 5 MB."
+                : error.message;
+
+            return res.status(400).render("editarPerfil", {
+                perfil: {
+                    ...req.usuario,
+                    nombre: typeof req.body?.nombre === "string"
+                        ? req.body.nombre
+                        : req.usuario.nombre,
+                    biografia: typeof req.body?.biografia === "string"
+                        ? req.body.biografia
+                        : req.usuario.biografia
+                },
+                tituloPagina: "Editar perfil",
+                error: mensaje
+            });
+
+        }
+
+        next();
+
+    });
+
+}
+
 if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
     throw new Error("SESSION_SECRET no está configurado correctamente");
 }
@@ -46,6 +111,15 @@ if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
 // Pug
 app.set("view engine", "pug");
 app.set("views", "./src/views");
+app.use(express.static("public"));
+app.use("/vendor/bootstrap",
+    express.static("node_modules/bootstrap/dist"));
+app.use("/vendor/bootstrap-icons",
+    express.static("node_modules/bootstrap-icons/font"));
+app.use("/vendor/fonts/space-grotesk",
+    express.static("node_modules/@fontsource/space-grotesk"));
+app.use("/vendor/fonts/ibm-plex-mono",
+    express.static("node_modules/@fontsource/ibm-plex-mono"));
 
 // Middlewares
 app.use(express.json());
@@ -64,6 +138,9 @@ app.use(
         }
     })
 );
+
+app.use(cargarSesion);
+
 app.use("/", denunciasRoutes);
 
 app.use("/", interesesRoutes);
@@ -73,55 +150,6 @@ app.use("/", notificacionesRoutes);
 app.use("/", favoritosRoutes);
 
 app.use("/", coleccionesRoutes);
-
-async function validarSesionWeb(req, res, next) {
-
-    req.usuario = null;
-
-    if (!req.session.usuarioId) {
-        return next();
-    }
-
-    try {
-
-        const usuario = await obtenerUsuarioPorId(
-            req.session.usuarioId
-        );
-
-        if (!usuario) {
-
-            return req.session.destroy(error => {
-
-                if (error) {
-                    console.error(error);
-
-                    return res.status(500).send(
-                        "No se pudo eliminar la sesión inválida"
-                    );
-                }
-
-                res.clearCookie("fotaza.sid");
-
-                next();
-
-            });
-        }
-
-        req.usuario = usuario;
-        req.session.nombre = usuario.nombre;
-        req.session.rolId = usuario.rol_id;
-
-        next();
-
-    } catch (error) {
-
-        console.error("Error al validar sesión:", error);
-
-        res.status(500).send(
-            "No se pudo verificar la sesión"
-        );
-    }
-}
 
 // Rutas
 app.use("/usuarios", usuariosRoutes);
@@ -134,15 +162,11 @@ app.use("/etiquetas", etiquetasRoutes);
 app.use("/denuncias-comentarios", denunciasComentariosRoutes);
 
 // Página principal
-app.get("/", validarSesionWeb, async (req, res) => {
+app.get("/", async (req, res) => {
 
     try {
 
         const autenticado = !!req.usuario;
-
-        const notificacionesNoLeidas = autenticado
-            ? await contarNotificacionesNoLeidas(req.usuario.id)
-            : 0;
 
         const idsFavoritos = autenticado
             ? await obtenerIdsFavoritos(req.usuario.id)
@@ -219,7 +243,6 @@ app.get("/", validarSesionWeb, async (req, res) => {
             rolId: req.usuario?.rol_id ?? null,
             motivosDenuncia,
             soloSeguidos,
-            notificacionesNoLeidas,
             colecciones
         });
 
@@ -257,7 +280,7 @@ app.get("/logout", (req, res) => {
 });
 
 // Buscar publicaciones
-app.get("/buscar", validarSesionWeb, async (req, res) => {
+app.get("/buscar", async (req, res) => {
 
     try {
 
@@ -487,11 +510,27 @@ app.post("/login", limitarLogin, async (req, res) => {
     }
 });
 
+// Editar perfil personal
+app.get(
+    "/perfiles/editar",
+    requiereAutenticacion,
+    mostrarEditarPerfil
+);
+
+// Guardar cambios del perfil personal
+app.post(
+    "/perfiles/editar",
+    requiereAutenticacion,
+    cargarAvatar,
+    guardarPerfil
+);
+
+// Mostrar perfil público
 app.get(
     "/perfiles/:id",
-    validarSesionWeb,
     mostrarPerfil
 );
+
 // Servidor
 app.listen(PORT, () => {
     console.log(`Servidor escuchando en el puerto ${PORT}`);

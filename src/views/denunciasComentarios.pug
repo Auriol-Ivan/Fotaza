@@ -1,64 +1,227 @@
-doctype html
-html
-    head
-        title Denuncias de comentarios
-    body
-        h1 Denuncias de comentarios
+extends layout
 
-        p Usuario conectado: #{usuario}
+block contenido
 
-        a(href="/") Volver al inicio
+    .encabezado-seccion
 
-        hr
+        div
 
-        if !denuncias.length
-            p No tenés denuncias de comentarios pendientes.
+            span.codigo-seccion 03 / Gestión / Comentarios
 
-        else
-            p Denuncias pendientes: #{denuncias.length}
+            h1.titulo-pagina Gestión de comentarios.
+
+            p.subtitulo-pagina Revisá las denuncias realizadas sobre los comentarios de tus fotografías.
+
+        a.btn.btn-outline-secondary.flex-shrink-0(href="/")
+
+            i.bi.bi-arrow-left.me-2
+
+            | Volver a la galería
+
+
+    //- Resumen de denuncias
+    .panel-fotaza.mb-4
+
+        .d-flex.align-items-center.gap-4
+
+            i.bi.bi-chat-square-text.display-4.texto-cobre
+
+            .flex-grow-1
+
+                span.codigo-seccion Control de interacciones
+
+                h4.mt-2.mb-2 Denuncias de comentarios
+
+                p.small.text-muted.mb-0
+
+                    | Como autor de una publicación, podés revisar las denuncias sobre sus comentarios y decidir cómo resolverlas.
+
+
+            .text-center.flex-shrink-0
+
+                h2.texto-cobre.mb-1
+
+                    = String(denuncias.length).padStart(2, "0")
+
+                span.texto-tecnico.text-muted PENDIENTES
+
+
+    .barra-galeria
+
+        span.texto-tecnico.text-muted
+
+            i.bi.bi-person-check.texto-cobre.me-2
+
+            | RESPONSABLE / #{usuario}
+
+        span.texto-tecnico.texto-cobre
+
+            | REGISTRO DE DENUNCIAS
+
+
+    if !denuncias.length
+
+        .estado-vacio
+
+            i.bi.bi-shield-check
+
+            h4.mt-3 No tenés denuncias pendientes.
+
+            p.text-muted.mb-0
+
+                | Las denuncias sobre los comentarios de tus publicaciones aparecerán en este espacio.
+
+
+    else
+
+        .d-flex.flex-column.gap-4
 
             each denuncia in denuncias
-                div(style="border: 1px solid #ccc; padding: 15px; margin-bottom: 20px;")
 
-                    h2 Publicación: #{denuncia.publicacion}
+                article.panel-fotaza(
+                    style="border-left:3px solid var(--fotaza-cobre);"
+                )
 
-                    p
-                        strong Imagen:
-                        |  #{denuncia.imagen_id}
+                    //- Identificación de la denuncia
+                    .d-flex.justify-content-between.align-items-start.gap-3
 
-                    p
-                        strong Autor del comentario:
-                        |  #{denuncia.autor_comentario}
+                        div
 
-                    p
-                        strong Comentario denunciado:
+                            .d-flex.align-items-center.flex-wrap.gap-3.mb-2
 
-                    blockquote= denuncia.comentario
+                                span.codigo-seccion
 
-                    p
-                        strong Denunciante:
-                        |  #{denuncia.denunciante}
+                                    | DENUNCIA / #{String(denuncia.id).padStart(3, "0")}
 
-                    p
-                        strong Motivo:
-                        |  #{denuncia.motivo}
+                                span.badge.border.texto-cobre.text-uppercase
 
-                    p
-                        strong Justificación:
-                        |  #{denuncia.justificacion}
+                                    i.bi.bi-hourglass-split.me-1
 
-                    p
-                        strong Fecha:
-                        |  #{new Date(denuncia.fecha).toLocaleString("es-AR")}
+                                    = denuncia.estado
 
-                    p
-                        strong Estado:
-                        |  #{denuncia.estado}
 
-                    form(action=`/denuncias-comentarios/${denuncia.id}/aceptar` method="POST" onsubmit="return confirm('¿Seguro que querés eliminar este comentario?')")
-                        button(type="submit") Aceptar denuncia y eliminar comentario
+                            h4.text-break.mb-2= denuncia.publicacion
 
-                    br
+                            span.texto-tecnico.text-muted
 
-                    form(action=`/denuncias-comentarios/${denuncia.id}/desestimar` method="POST" onsubmit="return confirm('¿Seguro que querés desestimar esta denuncia?')")
-                        button(type="submit") Desestimar denuncia
+                                i.bi.bi-image.me-2
+
+                                | FRAME / #{String(denuncia.imagen_id).padStart(3, "0")}
+
+
+                        span.texto-tecnico.text-muted.flex-shrink-0
+
+                            i.bi.bi-clock.me-2
+
+                            | #{new Date(denuncia.fecha).toLocaleString("es-AR")}
+
+
+                    hr.my-4
+
+
+                    .row.g-4
+
+                        //- Comentario denunciado
+                        .col-6
+
+                            .h-100.p-4.border.rounded-1(
+                                style="background:var(--fotaza-negativo);"
+                            )
+
+                                span.codigo-seccion Comentario denunciado
+
+                                .d-flex.align-items-center.gap-3.mt-3.mb-4
+
+                                    i.bi.bi-person-circle.fs-2.text-muted
+
+                                    div
+
+                                        span.texto-tecnico.text-muted AUTOR DEL COMENTARIO
+
+                                        p.fw-semibold.mb-0.mt-1
+
+                                            = denuncia.autor_comentario
+
+
+                                blockquote.mb-0.ps-3(
+                                    style="border-left:2px solid var(--fotaza-cobre); white-space:pre-wrap; overflow-wrap:anywhere;"
+                                )= denuncia.comentario
+
+
+                        //- Información de la denuncia
+                        .col-6
+
+                            .h-100.p-4.border.rounded-1(
+                                style="background:var(--fotaza-negativo);"
+                            )
+
+                                span.codigo-seccion Información de la denuncia
+
+                                .d-flex.align-items-center.gap-3.mt-3.mb-4
+
+                                    i.bi.bi-person-circle.fs-2.text-muted
+
+                                    div
+
+                                        span.texto-tecnico.text-muted DENUNCIANTE
+
+                                        p.fw-semibold.mb-0.mt-1
+
+                                            = denuncia.denunciante
+
+
+                                span.texto-tecnico.text-muted MOTIVO
+
+                                h6.texto-cobre.mt-2.mb-3
+
+                                    = denuncia.motivo
+
+
+                                span.texto-tecnico.text-muted JUSTIFICACIÓN
+
+                                p.mt-2.mb-0(
+                                    style="white-space:pre-wrap; overflow-wrap:anywhere;"
+                                )= denuncia.justificacion
+
+
+                    hr.my-4
+
+
+                    //- Resolución de la denuncia
+                    .d-flex.justify-content-between.align-items-center.flex-wrap.gap-3
+
+                        div
+
+                            span.codigo-seccion Resolución
+
+                            p.small.text-muted.mt-2.mb-0
+
+                                | Decidí si el comentario debe permanecer visible o ser eliminado.
+
+
+                        .d-flex.flex-wrap.gap-3
+
+                            form(
+                                action=`/denuncias-comentarios/${denuncia.id}/desestimar`
+                                method="POST"
+                                onsubmit="return confirm('¿Seguro que querés desestimar esta denuncia?')"
+                            )
+
+                                button.btn.btn-outline-primary(type="submit")
+
+                                    i.bi.bi-shield-check.me-2
+
+                                    | Desestimar denuncia
+
+
+                            form(
+                                action=`/denuncias-comentarios/${denuncia.id}/aceptar`
+                                method="POST"
+                                onsubmit="return confirm('¿Seguro que querés eliminar este comentario?')"
+                            )
+
+                                button.btn.btn-outline-danger(type="submit")
+
+                                    i.bi.bi-trash3.me-2
+
+                                    | Aceptar denuncia y eliminar comentario

@@ -1,43 +1,158 @@
-doctype html
-html
-    head
-        title Panel de moderación
+extends layout
 
-    body
+block contenido
 
-        h1 Panel de moderación
+    .encabezado-seccion
 
-        p Revisor: #{usuario}
+        div
 
-        a(href="/") Volver al inicio
+            span.codigo-seccion 03 / Gestión / Moderación
 
-        hr
+            h1.titulo-pagina Panel de moderación.
 
-        h2 Publicaciones pendientes de revisión
+            p.subtitulo-pagina Revisión de contenido denunciado por la comunidad.
 
-        p Se muestran las publicaciones que contienen al menos una imagen con cuatro o más denuncias pendientes de usuarios diferentes.
+        a.btn.btn-outline-secondary.flex-shrink-0(href="/")
 
-        p Publicaciones pendientes: #{publicaciones.length}
+            i.bi.bi-arrow-left.me-2
 
-        if !publicaciones.length
+            | Volver a la galería
 
-            p No hay publicaciones pendientes de moderación.
 
-        each publicacion in publicaciones
+    //- Resumen de moderación
+    .panel-fotaza.mb-4
 
-            div(style="border:1px solid #ccc; padding:15px; margin-bottom:15px;")
+        .d-flex.align-items-center.gap-4
 
-                h3= publicacion.titulo
+            i.bi.bi-shield-check.display-4.texto-cobre
 
-                p
-                    strong Autor:
-                    |  
-                    a(href=`/perfiles/${publicacion.usuario_id}`)= publicacion.autor
+            .flex-grow-1
 
-                if publicacion.descripcion
+                span.codigo-seccion Control de contenido
 
-                    p= publicacion.descripcion
+                h4.mt-2.mb-2 Publicaciones pendientes de revisión
 
-                p Denuncias pendientes: #{publicacion.cantidad_denuncias}
+                p.small.text-muted.mb-0
 
-                a(href=`/moderacion/${publicacion.id}`) Revisar publicación
+                    | Se muestran las publicaciones que contienen al menos una imagen con cuatro o más denuncias pendientes de usuarios diferentes.
+
+
+            .text-center.flex-shrink-0
+
+                h2.texto-cobre.mb-1
+
+                    = String(publicaciones.length).padStart(2, "0")
+
+                span.texto-tecnico.text-muted PENDIENTES
+
+
+    //- Identificación del revisor
+    .barra-galeria
+
+        span.texto-tecnico.text-muted
+
+            i.bi.bi-person-check.texto-cobre.me-2
+
+            | REVISOR / #{usuario}
+
+        span.texto-tecnico.text-cobre
+
+            | REGISTRO DE DENUNCIAS
+
+
+    if !publicaciones.length
+
+        .estado-vacio
+
+            i.bi.bi-shield-check
+
+            h4.mt-3 No hay publicaciones pendientes.
+
+            p.text-muted.mb-0
+
+                | Todas las publicaciones que requieren moderación han sido revisadas o todavía no alcanzaron el umbral de denuncias.
+
+
+    else
+
+        .d-flex.flex-column.gap-3
+
+            each publicacion in publicaciones
+
+                article.panel-fotaza(
+                    style="border-left:3px solid var(--fotaza-cobre);"
+                )
+
+                    .d-flex.align-items-center.gap-4
+
+                        //- Identificación visual
+                        .flex-shrink-0.d-flex.align-items-center.justify-content-center(
+                            style="width:80px; height:80px; background:var(--fotaza-negativo);"
+                        )
+
+                            i.bi.bi-flag.display-6.texto-cobre
+
+
+                        //- Información de la publicación
+                        .flex-grow-1.overflow-hidden
+
+                            .d-flex.align-items-center.flex-wrap.gap-3.mb-2
+
+                                span.texto-tecnico.texto-cobre
+
+                                    | PUBLICACIÓN / #{String(publicacion.id).padStart(3, "0")}
+
+                                span.badge.border.texto-cobre
+
+                                    i.bi.bi-hourglass-split.me-1
+
+                                    | Pendiente de revisión
+
+
+                            h4.text-break.mb-2= publicacion.titulo
+
+
+                            .marco-autor.mb-3
+
+                                i.bi.bi-person-circle
+
+                                span Autor:
+
+                                a(href=`/perfiles/${publicacion.usuario_id}`)
+
+                                    = publicacion.autor
+
+
+                            if publicacion.descripcion
+
+                                p.marco-descripcion.mb-0
+
+                                    = publicacion.descripcion
+
+
+                        //- Cantidad de denuncias
+                        .text-center.flex-shrink-0.px-3
+
+                            h3.texto-cobre.mb-1
+
+                                = String(publicacion.cantidad_denuncias).padStart(2, "0")
+
+                            span.texto-tecnico.text-muted
+
+                                | DENUNCIAS
+
+                            br
+
+                            span.texto-tecnico.text-muted
+
+                                | PENDIENTES
+
+
+                        //- Acceso a la revisión
+                        a.btn.btn-outline-primary.flex-shrink-0(
+                            href=`/moderacion/${publicacion.id}`
+                        )
+
+                            i.bi.bi-search.me-2
+
+                            | Revisar publicación

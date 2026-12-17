@@ -1,89 +1,220 @@
-h2 Búsqueda avanzada
-
 - const criterios = typeof filtros !== "undefined" ? filtros : {};
 
 form(action="/buscar" method="GET")
 
-    div
-        label(for="texto") Texto:
-        input(
-            type="text"
-            id="texto"
-            name="texto"
-            maxlength="255"
-            placeholder="Título o descripción"
-            value=criterios.texto || ""
-        )
+    //- Identificación de la fotografía
+    .mb-4
 
-    div
-        label(for="etiqueta") Etiqueta:
-        input(
-            type="text"
-            id="etiqueta"
-            name="etiqueta"
-            maxlength="50"
-            value=criterios.etiqueta || ""
-        )
+        span.codigo-seccion 01 / Identificación
 
-    div
-        label(for="autor") Autor:
-        input(
-            type="text"
-            id="autor"
-            name="autor"
-            maxlength="100"
-            value=criterios.autor || ""
-        )
+        .row.g-3
 
-    if autenticado
-        div
-            label(for="copyright") Licencia:
-            select(id="copyright" name="copyright")
-                option(value="todas" selected=!criterios.copyright || criterios.copyright === "todas") Todas
-                option(value="con" selected=criterios.copyright === "con") Con copyright
-                option(value="sin" selected=criterios.copyright === "sin") Sin copyright
-    else
-        p Solo imágenes sin copyright.
+            .col-4
 
-    div
-        label(for="valoracionMinima") Valoración mínima:
-        select(id="valoracionMinima" name="valoracionMinima")
-            option(value="0" selected=!criterios.valoracionMinima) Cualquiera
+                label.form-label.small(for="texto") Texto
 
-            each puntuacion in [1, 2, 3, 4, 5]
-                option(
-                    value=puntuacion
-                    selected=criterios.valoracionMinima === puntuacion
-                ) #{puntuacion}/5
+                input.form-control(
+                    type="text"
+                    id="texto"
+                    name="texto"
+                    maxlength="255"
+                    placeholder="Título o descripción"
+                    value=criterios.texto || ""
+                )
 
-    div
-        label(for="fechaDesde") Fecha desde:
-        input(
-            type="date"
-            id="fechaDesde"
-            name="fechaDesde"
-            value=criterios.fechaDesde || ""
-        )
 
-    div
-        label(for="fechaHasta") Fecha hasta:
-        input(
-            type="date"
-            id="fechaHasta"
-            name="fechaHasta"
-            value=criterios.fechaHasta || ""
-        )
+            .col-4
 
-    div
-        label(for="orden") Ordenar por:
-        select(id="orden" name="orden")
-            option(value="recientes" selected=!criterios.orden || criterios.orden === "recientes") Más recientes
-            option(value="antiguas" selected=criterios.orden === "antiguas") Más antiguas
-            option(value="valoradas" selected=criterios.orden === "valoradas") Mejor valoradas
+                label.form-label.small(for="etiqueta") Etiqueta
 
-    br
+                input.form-control(
+                    type="text"
+                    id="etiqueta"
+                    name="etiqueta"
+                    maxlength="50"
+                    placeholder="Ej: Naturaleza"
+                    value=criterios.etiqueta || ""
+                )
 
-    button(type="submit") Buscar publicaciones
 
-    |  
-    a(href="/buscar") Limpiar filtros
+            .col-4
+
+                label.form-label.small(for="autor") Autor
+
+                input.form-control(
+                    type="text"
+                    id="autor"
+                    name="autor"
+                    maxlength="100"
+                    placeholder="Nombre del fotógrafo"
+                    value=criterios.autor || ""
+                )
+
+
+    hr.my-4
+
+
+    //- Características de la fotografía
+    .mb-4
+
+        span.codigo-seccion 02 / Características
+
+        .row.g-3
+
+            .col-4
+
+                if autenticado
+
+                    label.form-label.small(for="copyright")
+
+                        i.bi.bi-shield-check.me-2
+                        | Licencia
+
+                    select.form-select(id="copyright" name="copyright")
+
+                        option(
+                            value="todas"
+                            selected=!criterios.copyright || criterios.copyright === "todas"
+                        ) Todas
+
+                        option(
+                            value="con"
+                            selected=criterios.copyright === "con"
+                        ) Con copyright
+
+                        option(
+                            value="sin"
+                            selected=criterios.copyright === "sin"
+                        ) Sin copyright
+
+                else
+
+                    label.form-label.small(for="licenciaPublica")
+
+                        i.bi.bi-unlock.me-2
+                        | Licencia
+
+                    input.form-control(
+                        type="text"
+                        id="licenciaPublica"
+                        value="Sin copyright"
+                        disabled
+                    )
+
+
+            .col-4
+
+                label.form-label.small(for="valoracionMinima")
+
+                    i.bi.bi-star.me-2.valoracion
+                    | Valoración mínima
+
+                select.form-select(
+                    id="valoracionMinima"
+                    name="valoracionMinima"
+                )
+
+                    option(
+                        value="0"
+                        selected=!Number(criterios.valoracionMinima)
+                    ) Cualquiera
+
+                    each puntuacion in [1, 2, 3, 4, 5]
+
+                        option(
+                            value=puntuacion
+                            selected=Number(criterios.valoracionMinima) === puntuacion
+                        ) #{puntuacion}/5
+
+
+            .col-4
+
+                label.form-label.small(for="orden")
+
+                    i.bi.bi-sort-down.me-2
+                    | Ordenar por
+
+                select.form-select(id="orden" name="orden")
+
+                    option(
+                        value="recientes"
+                        selected=!criterios.orden || criterios.orden === "recientes"
+                    ) Más recientes
+
+                    option(
+                        value="antiguas"
+                        selected=criterios.orden === "antiguas"
+                    ) Más antiguas
+
+                    option(
+                        value="valoradas"
+                        selected=criterios.orden === "valoradas"
+                    ) Mejor valoradas
+
+
+        if !autenticado
+
+            p.form-text.mt-2.mb-0
+
+                i.bi.bi-info-circle.me-2
+
+                | Como visitante, solo podés explorar imágenes sin copyright.
+
+
+    hr.my-4
+
+
+    //- Período de publicación
+    .mb-4
+
+        span.codigo-seccion 03 / Período
+
+        .row.g-3
+
+            .col-6
+
+                label.form-label.small(for="fechaDesde")
+
+                    i.bi.bi-calendar3.me-2
+                    | Fecha desde
+
+                input.form-control(
+                    type="date"
+                    id="fechaDesde"
+                    name="fechaDesde"
+                    value=criterios.fechaDesde || ""
+                )
+
+
+            .col-6
+
+                label.form-label.small(for="fechaHasta")
+
+                    i.bi.bi-calendar3.me-2
+                    | Fecha hasta
+
+                input.form-control(
+                    type="date"
+                    id="fechaHasta"
+                    name="fechaHasta"
+                    value=criterios.fechaHasta || ""
+                )
+
+
+    hr.my-4
+
+
+    //- Acciones del formulario
+    .d-flex.justify-content-end.align-items-center.gap-3
+
+        a.btn.btn-outline-secondary(href="/buscar")
+
+            i.bi.bi-arrow-counterclockwise.me-2
+
+            | Limpiar filtros
+
+        button.btn.btn-primary.px-4(type="submit")
+
+            i.bi.bi-search.me-2
+
+            | Buscar fotografías

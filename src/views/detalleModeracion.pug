@@ -1,107 +1,328 @@
-doctype html
-html
-    head
-        title Revisar publicación
+extends layout
 
-    body
+block contenido
 
-        h1 Revisar publicación denunciada
+    //- Agrupar las denuncias por imagen
+    - const denunciasPorImagen = new Map()
 
-        p Revisor: #{usuario}
+    each denuncia in denuncias
 
-        a(href="/moderacion") Volver al panel de moderación
+        if !denunciasPorImagen.has(denuncia.imagen_id)
 
-        hr
+            - denunciasPorImagen.set(denuncia.imagen_id, [])
 
-        h2= publicacion.titulo
+        - denunciasPorImagen.get(denuncia.imagen_id).push(denuncia)
 
-        p
-            strong Autor:
-            |  
-            a(href=`/perfiles/${publicacion.usuario_id}`)= publicacion.autor
 
-        if publicacion.descripcion
-            p= publicacion.descripcion
+    .encabezado-seccion
 
-        p Denuncias pendientes: #{denuncias.length}
+        div
 
-        hr
+            span.codigo-seccion 03 / Gestión / Moderación / Revisión
 
-        h2 Detalle de las denuncias
+            h1.titulo-pagina Revisión de contenido.
 
-        - const imagenesMostradas = new Set();
+            p.subtitulo-pagina Analizá las fotografías denunciadas antes de resolver el caso.
 
-        each denuncia in denuncias
+        a.btn.btn-outline-secondary.flex-shrink-0(href="/moderacion")
 
-            if !imagenesMostradas.has(denuncia.imagen_id)
+            i.bi.bi-arrow-left.me-2
 
-                - imagenesMostradas.add(denuncia.imagen_id);
+            | Panel de moderación
 
-                hr
 
-                h3 Imagen ##{denuncia.imagen_id}
+    //- Información de la publicación
+    .panel-fotaza.mb-4
 
-                if denuncia.imagen_base64
+        .d-flex.align-items-center.gap-4
 
-                    img(
-                        src=denuncia.imagen_base64
-                        style="max-width:400px; height:auto;"
+            i.bi.bi-shield-exclamation.display-4.texto-cobre
+
+            .flex-grow-1
+
+                span.codigo-seccion
+
+                    | PUBLICACIÓN / #{String(publicacion.id).padStart(3, "0")}
+
+                h3.text-break.mt-2.mb-3= publicacion.titulo
+
+                .marco-autor.mb-3
+
+                    i.bi.bi-person-circle
+
+                    span Autor:
+
+                    a(href=`/perfiles/${publicacion.usuario_id}`)
+
+                        = publicacion.autor
+
+                if publicacion.descripcion
+
+                    p.marco-descripcion.mb-0
+
+                        = publicacion.descripcion
+
+
+            .text-center.flex-shrink-0.px-3
+
+                h2.texto-cobre.mb-1
+
+                    = String(denuncias.length).padStart(2, "0")
+
+                span.texto-tecnico.text-muted DENUNCIAS PENDIENTES
+
+
+        hr.my-4
+
+
+        .d-flex.align-items-center.flex-wrap.gap-4
+
+            span.texto-tecnico.text-muted
+
+                i.bi.bi-person-check.texto-cobre.me-2
+
+                | REVISOR / #{usuario}
+
+            span.texto-tecnico.text-muted
+
+                i.bi.bi-images.texto-cobre.me-2
+
+                | #{String(denunciasPorImagen.size).padStart(2, "0")} IMÁGENES DENUNCIADAS
+
+            span.texto-tecnico.texto-cobre
+
+                i.bi.bi-hourglass-split.me-2
+
+                | PENDIENTE DE RESOLUCIÓN
+
+
+    .barra-galeria
+
+        span.texto-tecnico.text-muted
+
+            i.bi.bi-flag.texto-cobre.me-2
+
+            | EVIDENCIAS Y DENUNCIAS
+
+        span.texto-tecnico.texto-cobre
+
+            | #{String(denunciasPorImagen.size).padStart(2, "0")} FOTOGRAFÍAS
+
+
+    //- Fotografías y sus respectivas denuncias
+    each denunciasImagen, imagenId in denunciasPorImagen
+
+        - const imagen = denunciasImagen[0]
+
+        .panel-fotaza.mb-4
+
+            .row.g-4.align-items-start
+
+                //- Fotografía denunciada
+                .col-5
+
+                    article.marco-publicacion
+
+                        .marco-cabecera
+
+                            span.marco-numero
+
+                                | FRAME / #{String(imagenId).padStart(3, "0")}
+
+                            span FOTAZA 35
+
+
+                        .marco-fotografia
+
+                            if imagen.imagen_base64
+
+                                img.imagen-publicacion(
+                                    src=imagen.imagen_base64
+                                    alt=`Fotografía denunciada ${imagenId}`
+                                )
+
+                            else
+
+                                .text-center.py-5.text-muted
+
+                                    i.bi.bi-image.display-4
+
+                                    p.mt-3.mb-0 Imagen no disponible
+
+
+                        .perforaciones-pelicula(
+                            aria-hidden="true"
+                        )
+
+
+                        .marco-contenido.pt-2
+
+                            .marco-datos
+
+                                if imagen.copyright
+
+                                    span.licencia-fotografia
+
+                                        i.bi.bi-shield-lock.me-2
+
+                                        | Con copyright
+
+                                else
+
+                                    span.licencia-fotografia
+
+                                        i.bi.bi-unlock.me-2
+
+                                        | Sin copyright
+
+
+                                span.texto-tecnico.texto-cobre
+
+                                    i.bi.bi-flag.me-2
+
+                                    | #{denunciasImagen.length} DENUNCIAS
+
+
+                //- Denuncias correspondientes a la fotografía
+                .col-7
+
+                    .panel-titulo.mb-3
+
+                        span.codigo-seccion Registro de denuncias
+
+                        h4.mt-2 Justificaciones recibidas
+
+
+                    .d-flex.flex-column.gap-3
+
+                        each denuncia in denunciasImagen
+
+                            article.p-3.border.rounded-1(
+                                style="background:var(--fotaza-negativo);"
+                            )
+
+                                .d-flex.justify-content-between.align-items-center.flex-wrap.gap-2.mb-3
+
+                                    span.texto-tecnico.texto-cobre
+
+                                        | DENUNCIA / #{String(denuncia.id).padStart(3, "0")}
+
+                                    span.texto-tecnico.text-muted
+
+                                        | #{new Date(denuncia.fecha).toLocaleString("es-AR")}
+
+
+                                .d-flex.align-items-center.gap-2.mb-3
+
+                                    i.bi.bi-person-circle.text-muted
+
+                                    span.text-muted.small Denunciante:
+
+                                    span.fw-semibold= denuncia.denunciante
+
+
+                                span.texto-tecnico.text-muted MOTIVO
+
+                                h6.texto-cobre.mt-2.mb-3
+
+                                    = denuncia.motivo
+
+
+                                span.texto-tecnico.text-muted JUSTIFICACIÓN
+
+                                blockquote.mt-2.mb-0.ps-3(
+                                    style="border-left:2px solid var(--fotaza-cobre); white-space:pre-wrap; overflow-wrap:anywhere;"
+                                )= denuncia.justificacion
+
+
+    //- Resolución del caso
+    .panel-fotaza
+
+        .panel-titulo.mb-4
+
+            span.codigo-seccion Resolución del caso
+
+            h4.mt-2 Decisión del revisor
+
+            p.text-muted.small
+
+                | La decisión se aplicará a todas las denuncias pendientes de esta publicación.
+
+
+        .row.g-4
+
+            //- Desestimar denuncias
+            .col-6
+
+                .border.rounded-1.p-4.h-100.d-flex.flex-column
+
+                    i.bi.bi-shield-check.display-5.texto-cobre
+
+                    h5.mt-3 Desestimar denuncias
+
+                    p.text-muted.small
+
+                        | Las denuncias pendientes serán desestimadas y la publicación permanecerá activa.
+
+                    form.mt-auto(
+                        action=`/moderacion/${publicacion.id}/resolver`
+                        method="POST"
+                        onsubmit="return confirm('¿Confirmás que querés desestimar todas las denuncias pendientes?')"
                     )
 
-                if denuncia.copyright
-                    p Licencia: Con copyright
-                else
-                    p Licencia: Sin copyright
+                        input(
+                            type="hidden"
+                            name="accion"
+                            value="desestimar"
+                        )
 
-            div(style="border:1px solid #ccc; padding:10px; margin-bottom:10px;")
+                        button.btn.btn-outline-primary.w-100(type="submit")
 
-                p
-                    strong Denunciante:
-                    |  #{denuncia.denunciante}
+                            i.bi.bi-check2-circle.me-2
 
-                p
-                    strong Motivo:
-                    |  #{denuncia.motivo}
+                            | Desestimar denuncias
 
-                p
-                    strong Justificación:
 
-                blockquote= denuncia.justificacion
+            //- Dar de baja la publicación
+            .col-6
 
-                p Fecha: #{new Date(denuncia.fecha).toLocaleString("es-AR")}
+                .border.border-danger.rounded-1.p-4.h-100.d-flex.flex-column
 
-        hr
+                    i.bi.bi-shield-x.display-5.text-danger
 
-        h2 Resolver publicación
+                    h5.mt-3 Dar de baja publicación
 
-        form(
-            action=`/moderacion/${publicacion.id}/resolver`
-            method="POST"
-            onsubmit="return confirm('¿Confirmás que querés desestimar todas las denuncias pendientes?')"
-        )
+                    p.text-muted.small
 
-            input(
-                type="hidden"
-                name="accion"
-                value="desestimar"
-            )
+                        | La publicación dejará de estar disponible y se registrará una infracción para su autor.
 
-            button(type="submit") Desestimar denuncias
+                    form.mt-auto(
+                        action=`/moderacion/${publicacion.id}/resolver`
+                        method="POST"
+                        onsubmit="return confirm('¿Confirmás la baja de esta publicación? Se registrará una infracción para su autor.')"
+                    )
 
-        br
+                        input(
+                            type="hidden"
+                            name="accion"
+                            value="baja"
+                        )
 
-        form(
-            action=`/moderacion/${publicacion.id}/resolver`
-            method="POST"
-            onsubmit="return confirm('¿Confirmás la baja de esta publicación? Se registrará una infracción para su autor.')"
-        )
+                        button.btn.btn-outline-danger.w-100(type="submit")
 
-            input(
-                type="hidden"
-                name="accion"
-                value="baja"
-            )
+                            i.bi.bi-trash3.me-2
 
-            button(type="submit" style="color:red;") Dar de baja publicación
+                            | Dar de baja publicación
 
-        p Recordá que al acumular tres publicaciones dadas de baja por moderación, la cuenta del autor será desactivada automáticamente.
+
+        .alert.alert-warning.d-flex.align-items-center.gap-3.mt-4.mb-0
+
+            i.bi.bi-exclamation-triangle.fs-4
+
+            div
+
+                strong Desactivación automática de cuentas
+
+                p.small.mb-0.mt-1
+
+                    | Al acumular tres publicaciones dadas de baja por moderación, la cuenta del autor será desactivada automáticamente.

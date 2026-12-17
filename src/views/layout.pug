@@ -1,0 +1,290 @@
+doctype html
+html(lang="es" data-bs-theme="dark")
+
+    head
+
+        meta(charset="UTF-8")
+        meta(name="viewport" content="width=device-width, initial-scale=1")
+
+        title= typeof tituloPagina !== "undefined" ? tituloPagina + " | Fotaza" : "Fotaza"
+
+        link(rel="icon" type="image/svg+xml" href="/img/logo.svg")
+
+        link(rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css")
+        link(rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.css")
+
+        link(rel="stylesheet" href="/vendor/fonts/space-grotesk/400.css")
+        link(rel="stylesheet" href="/vendor/fonts/space-grotesk/500.css")
+        link(rel="stylesheet" href="/vendor/fonts/space-grotesk/600.css")
+        link(rel="stylesheet" href="/vendor/fonts/space-grotesk/700.css")
+
+        link(rel="stylesheet" href="/vendor/fonts/ibm-plex-mono/400.css")
+        link(rel="stylesheet" href="/vendor/fonts/ibm-plex-mono/500.css")
+
+        link(rel="stylesheet" href="/css/estilos.css")
+
+        block estilos
+
+    body
+
+        block navegacion
+
+            aside.sidebar-fotaza
+
+                //- Identidad de marca
+                .sidebar-marca
+
+                    a.marca-fotaza(href="/")
+
+                        img(src="/img/logo.svg" alt="")
+
+                        div
+
+                            span.marca-nombre FOTAZA
+
+                            span.marca-subtitulo Comunidad visual
+
+
+                nav.sidebar-navegacion(aria-label="Navegación principal")
+
+                    //- Exploración de fotografías
+                    .sidebar-grupo
+
+                        .sidebar-etiqueta 01 / Explorar
+
+                        a.sidebar-enlace(href="/")
+
+                            i.bi.bi-grid
+
+                            span Galería
+
+                        if sesionUsuarioId
+
+                            a.sidebar-enlace(href="/?filtro=seguidos")
+
+                                i.bi.bi-people
+
+                                span Siguiendo
+
+                        a.sidebar-enlace(href="/buscar")
+
+                            i.bi.bi-search
+
+                            span Buscar fotografías
+
+
+                    if sesionUsuarioId
+
+                        //- Espacio personal
+                        .sidebar-grupo
+
+                            .sidebar-etiqueta 02 / Mi espacio
+
+                            a.sidebar-enlace(href="/favoritos")
+
+                                i.bi.bi-heart
+
+                                span Favoritos
+
+                            a.sidebar-enlace(href="/colecciones")
+
+                                i.bi.bi-collection
+
+                                span Colecciones
+
+                            a.sidebar-enlace(href="/conversaciones")
+
+                                i.bi.bi-chat-dots
+
+                                span Mensajes
+
+                            a.sidebar-enlace(href="/notificaciones")
+
+                                i.bi.bi-bell
+
+                                span Notificaciones
+
+                                if typeof notificacionesNoLeidas !== "undefined" && notificacionesNoLeidas > 0
+
+                                    span.badge.text-bg-danger.ms-auto
+
+                                        = notificacionesNoLeidas
+
+
+                        //- Gestión de contenido
+                        .sidebar-grupo
+
+                            .sidebar-etiqueta 03 / Gestión
+
+                            a.sidebar-enlace(href="/denuncias-comentarios")
+
+                                i.bi.bi-flag
+
+                                span Denuncias de comentarios
+
+                            if Number(sesionRolId) === 2
+
+                                a.sidebar-enlace(href="/moderacion")
+
+                                    i.bi.bi-shield-check
+
+                                    span Moderación
+
+
+                //- Acción principal
+                .sidebar-acciones
+
+                    if sesionUsuarioId
+
+                        a.btn.btn-primary.w-100.py-2(href="/publicaciones/nueva")
+
+                            i.bi.bi-plus-lg.me-2
+
+                            | Publicar fotografías
+
+                    else
+
+                        a.btn.btn-primary.w-100.py-2(href="/login")
+
+                            i.bi.bi-box-arrow-in-right.me-2
+
+                            | Iniciar sesión
+
+
+                //- Información del usuario
+                .sidebar-usuario
+
+                    if sesionUsuarioId
+
+                        .dropup
+
+                            button.btn.w-100.p-0.border-0.text-start(
+                                type="button"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                aria-label="Menú de usuario"
+                            )
+
+                                .d-flex.align-items-center.gap-2
+
+                                    if sesionFotoPerfil
+
+                                        img.avatar.flex-shrink-0(
+                                            src=sesionFotoPerfil
+                                            alt=`Foto de perfil de ${sesionUsuario}`
+                                        )
+
+                                    else
+
+                                        i.bi.bi-person-circle.fs-2.text-muted.flex-shrink-0
+
+                                    .flex-grow-1.overflow-hidden
+
+                                        .fw-semibold.text-truncate= sesionUsuario
+
+                                        .small.text-muted Mi perfil
+
+                                    i.bi.bi-chevron-up.small.text-muted
+
+
+                            ul.dropdown-menu.w-100
+
+                                li
+
+                                    a.dropdown-item(href=`/perfiles/${sesionUsuarioId}`)
+
+                                        i.bi.bi-person.me-2
+
+                                        | Ver mi perfil
+
+                                li
+
+                                    a.dropdown-item(href="/perfiles/editar")
+
+                                        i.bi.bi-pencil-square.me-2
+
+                                        | Editar perfil
+
+                                li
+
+                                    hr.dropdown-divider
+
+                                li
+
+                                    a.dropdown-item.text-danger(href="/logout")
+
+                                        i.bi.bi-box-arrow-right.me-2
+
+                                        | Cerrar sesión
+
+                    else
+
+                        .d-flex.align-items-center.gap-2
+
+                            i.bi.bi-person-circle.fs-2.text-muted
+
+                            div
+
+                                .fw-semibold Visitante
+
+                                .small.text-muted Exploración pública
+
+
+        //- Área principal de la aplicación
+        .area-fotaza
+
+            main.contenido-principal
+
+                block contenido
+
+            footer.footer-fotaza
+
+                .d-flex.justify-content-between.align-items-center.flex-wrap.gap-2
+
+                    span FOTAZA / Comunidad visual
+
+                    span Programación Web II · Universidad de La Punta
+
+
+        script(src="/vendor/bootstrap/js/bootstrap.bundle.min.js")
+
+        block scripts
+
+
+        //- Identificar la sección activa
+        script.
+
+            const ubicacionActual = new URL(window.location.href);
+
+            document.querySelectorAll(".sidebar-enlace").forEach(enlace => {
+
+                const destino = new URL(enlace.href);
+
+                let activo = false;
+
+                if (destino.pathname === "/") {
+
+                    activo =
+                        ubicacionActual.pathname === "/" &&
+                        destino.searchParams.get("filtro") ===
+                        ubicacionActual.searchParams.get("filtro");
+
+                } else {
+
+                    activo =
+                        ubicacionActual.pathname === destino.pathname ||
+                        ubicacionActual.pathname.startsWith(
+                            destino.pathname + "/"
+                        );
+
+                }
+
+                enlace.classList.toggle("active", activo);
+
+                if (activo) {
+
+                    enlace.setAttribute("aria-current", "page");
+
+                }
+
+            });
