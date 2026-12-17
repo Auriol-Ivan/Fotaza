@@ -5,7 +5,9 @@ import {
     registrarUsuario,
     obtenerUsuario,
     modificarUsuario,
-    darDeBajaUsuario
+    darDeBajaUsuario,
+    mostrarGestionUsuarios,
+    cambiarRolUsuario
 } from "../controllers/usuariosController.js";
 
 import {
@@ -18,6 +20,11 @@ const router = Router();
 router.use(requiereAutenticacion);
 router.use(requiereRol(3));
 
+// Gestión administrativa de usuarios
+router.get("/gestion", mostrarGestionUsuarios);
+router.post("/:id/rol", cambiarRolUsuario);
+
+// CRUD de usuarios
 router.get("/", listarUsuarios);
 router.post("/", registrarUsuario);
 router.get("/:id", obtenerUsuario);

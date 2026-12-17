@@ -4,8 +4,14 @@ import {
     obtenerUsuarioPorId,
     actualizarUsuario,
     eliminarUsuario,
-    existeEmail
+    existeEmail,
+    obtenerUsuariosAdministracion,
+    actualizarRolUsuario
 } from "../models/usuariosModel.js";
+
+import {
+    responderError
+} from "../middlewares/errorMiddleware.js";
 
 function validarId(id) {
 
@@ -134,6 +140,14 @@ export async function registrarUsuario(req, res) {
 
     try {
 
+        if (Number(req.body.rol_id) === 3) {
+
+            return res.status(403).json({
+                mensaje: "No se permite crear nuevos administradores"
+            });
+
+        }
+
         const errores = validarDatosUsuario(
             req.body,
             true
@@ -226,6 +240,28 @@ export async function modificarUsuario(req, res) {
 
             return res.status(400).json({
                 mensaje: "ID de usuario inválido"
+            });
+
+        }
+
+        const usuarioExistente = await obtenerUsuarioPorId(
+            req.params.id
+        );
+
+        if (!usuarioExistente) {
+
+            return res.status(404).json({
+                mensaje: "Usuario no encontrado"
+            });
+
+        }
+
+        if (
+            Number(usuarioExistente.rol_id) !== Number(req.body.rol_id)
+        ) {
+
+            return res.status(403).json({
+                mensaje: "Los cambios de rol deben realizarse desde la gestión de usuarios"
             });
 
         }
@@ -425,6 +461,93 @@ export async function registrarUsuarioPublico(req, res) {
         return mostrarErrores([
             "No se pudo crear la cuenta. Intentá nuevamente."
         ], 500);
+
+    }
+}
+
+export async function mostrarGestionUsuarios(req, res) {
+
+    try {
+
+        const busqueda = typeof req.query.busqueda === "string"
+            ? req.query.busqueda.trim()
+            : "";
+
+        if (busqueda.length > 254) {
+
+            return responderError(
+                req, res, 400,
+                "El texto de búsqueda es demasiado largo"
+            );
+
+        }
+
+        const usuarios = await obtenerUsuariosAdministracion(
+            busqueda
+        );
+
+        res.render("gestionUsuarios", {
+            tituloPagina: "Gestión de usuarios",
+            usuarios,
+            busqueda,
+            rolActualizado: req.query.actualizado === "true"
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        return responderError(req, res, 500);
+
+    }
+}
+
+export async function cambiarRolUsuario(req, res) {
+
+    try {
+
+        const id = Number(req.params.id);
+        const rolId = Number(req.body.rol_id);
+
+        if (!validarId(id) || ![1, 2].includes(rolId)) {
+
+            return responderError(
+                req, res, 400,
+                "El usuario o el rol seleccionado no es válido"
+            );
+
+        }
+
+        if (id === Number(req.usuario.id)) {
+
+            return responderError(
+                req, res, 403,
+                "No podés modificar tu propio rol"
+            );
+
+        }
+
+        const usuario = await actualizarRolUsuario(id, rolId);
+
+        if (!usuario) {
+
+            return responderError(
+                req, res, 409,
+                "No se puede modificar el rol de este usuario"
+            );
+
+        }
+
+        return res.redirect(
+            303,
+            "/usuarios/gestion?actualizado=true"
+        );
+
+    } catch (error) {
+
+        console.error(error);
+
+        return responderError(req, res, 500);
 
     }
 }

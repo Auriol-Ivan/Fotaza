@@ -1,0 +1,128 @@
+extends layout
+
+block contenido
+
+    .encabezado-seccion.mb-4
+        div
+            .codigo-seccion 03 / ADMINISTRACIÓN
+            h1.titulo-pagina Gestión de usuarios.
+            p.subtitulo-pagina Administrá los permisos de la comunidad fotográfica.
+
+    if rolActualizado
+        .alert.alert-success.mb-4(role="alert")
+            i.bi.bi-check-circle.me-2
+            | El rol del usuario se actualizó correctamente.
+
+    .panel-fotaza.mb-4
+        .panel-titulo.mb-3
+            h5
+                i.bi.bi-search.me-2
+                | Buscar usuarios
+
+        form(method="GET" action="/usuarios/gestion")
+            .row.g-3.align-items-end
+                .col-8
+                    label.form-label(for="busqueda") Nombre o correo electrónico
+                    input#busqueda.form-control(
+                        type="text"
+                        name="busqueda"
+                        value=busqueda
+                        maxlength="254"
+                        placeholder="Buscar usuario..."
+                    )
+
+                .col-2
+                    button.btn.btn-primary.w-100(type="submit")
+                        i.bi.bi-search.me-2
+                        | Buscar
+
+                .col-2
+                    a.btn.btn-outline-secondary.w-100(href="/usuarios/gestion") Limpiar
+
+    .panel-fotaza
+        .panel-titulo.d-flex.justify-content-between.align-items-center.mb-4
+            h5.mb-0
+                i.bi.bi-people.me-2
+                | Usuarios registrados
+
+            span.valoracion-tecnica #{usuarios.length} RESULTADOS
+
+        if usuarios.length === 0
+            .estado-vacio
+                i.bi.bi-person-x.fs-1
+                h5.mt-3 No se encontraron usuarios.
+                p.text-muted.mb-0 Probá con otro criterio de búsqueda.
+
+        else
+            .table-responsive
+                table.table.table-hover.align-middle.mb-0
+                    thead
+                        tr
+                            th ID
+                            th Usuario
+                            th Rol actual
+                            th Fecha de registro
+                            th.text-end Acciones
+
+                    tbody
+                        each usuario in usuarios
+                            tr
+                                td
+                                    span.marco-numero ##{usuario.id}
+
+                                td
+                                    .fw-semibold= usuario.nombre
+                                    small.text-muted= usuario.email
+
+                                td
+                                    case usuario.rol_id
+                                        when 3
+                                            span.badge.text-bg-danger Administrador
+                                        when 2
+                                            span.badge.text-bg-primary Moderador
+                                        when 1
+                                            span.badge.text-bg-secondary Usuario común
+                                        default
+                                            span.badge.text-bg-secondary Desconocido
+
+                                td
+                                    small= new Date(usuario.fecha_registro).toLocaleDateString("es-AR")
+
+                                td.text-end
+                                    if usuario.rol_id === 1
+                                        form(
+                                            method="POST"
+                                            action=`/usuarios/${usuario.id}/rol`
+                                            onsubmit="return confirm('¿Confirmás la asignación del rol de moderador?')"
+                                        )
+                                            input(type="hidden" name="rol_id" value="2")
+
+                                            button.btn.btn-outline-primary.btn-sm(type="submit")
+                                                i.bi.bi-shield-plus.me-2
+                                                | Ascender a moderador
+
+                                    else if usuario.rol_id === 2
+                                        form(
+                                            method="POST"
+                                            action=`/usuarios/${usuario.id}/rol`
+                                            onsubmit="return confirm('¿Confirmás la revocación del rol de moderador?')"
+                                        )
+                                            input(type="hidden" name="rol_id" value="1")
+
+                                            button.btn.btn-outline-danger.btn-sm(type="submit")
+                                                i.bi.bi-shield-minus.me-2
+                                                | Revocar rol
+
+                                    else
+                                        small.text-muted
+                                            i.bi.bi-lock.me-2
+                                            | Rol protegido
+
+    .panel-fotaza.mt-4
+        .d-flex.align-items-start.gap-3
+            i.bi.bi-shield-check.fs-3.valoracion
+            div
+                h6 Administración de permisos
+                p.text-muted.mb-0
+                    | Los moderadores pueden revisar y resolver denuncias de fotografías.
+                    | La asignación y revocación de este rol es responsabilidad exclusiva del administrador.

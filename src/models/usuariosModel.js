@@ -80,8 +80,10 @@ export async function actualizarUsuario(id, usuario) {
              email = $2,
              password = COALESCE($3, password),
              foto_perfil = $4,
-             biografia = $5,
-             rol_id = $6
+             biografia = $5
+             WHERE id = $7
+             AND rol_id = $6
+             AND fecha_baja IS NULL
          WHERE id = $7
          AND fecha_baja IS NULL
          RETURNING ${camposUsuario}`,
@@ -106,6 +108,7 @@ export async function eliminarUsuario(id) {
          SET fecha_baja = CURRENT_TIMESTAMP
          WHERE id = $1
          AND fecha_baja IS NULL
+         AND rol_id <> 3
          RETURNING ${camposUsuario}`,
         [id]
     );
@@ -181,4 +184,42 @@ export async function existeEmail(email) {
     );
 
     return resultado.rows[0].existe;
+}
+
+export async function obtenerUsuariosAdministracion(busqueda = "") {
+
+    const resultado = await pool.query(
+        `SELECT
+            id,
+            nombre,
+            email,
+            fecha_registro,
+            rol_id
+         FROM usuarios
+         WHERE fecha_baja IS NULL
+         AND (
+             nombre ILIKE $1
+             OR email ILIKE $1
+         )
+         ORDER BY rol_id DESC, nombre ASC, id ASC`,
+        [`%${busqueda}%`]
+    );
+
+    return resultado.rows;
+}
+
+export async function actualizarRolUsuario(id, rolId) {
+
+    const resultado = await pool.query(
+        `UPDATE usuarios
+         SET rol_id = $2
+         WHERE id = $1
+         AND fecha_baja IS NULL
+         AND rol_id IN (1, 2)
+         AND $2 IN (1, 2)
+         RETURNING id, nombre, email, rol_id`,
+        [id, rolId]
+    );
+
+    return resultado.rows[0];
 }

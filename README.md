@@ -82,6 +82,16 @@ del lado del servidor (SSR) y una base de datos relacional PostgreSQL.
 - Galería de publicaciones de usuarios seguidos.
 - Prevención de seguimientos duplicados y propios.
 
+### Administración de usuarios
+
+- Panel de gestión exclusivo para administradores.
+- Listado de usuarios activos.
+- Búsqueda por nombre y correo electrónico.
+- Asignación y revocación del rol de moderador.
+- Actualización de permisos sin necesidad de reiniciar el servidor.
+- Protección del rol de administrador.
+- Validación de permisos tanto en la interfaz como en el servidor.
+
 ### Moderación
 
 - Denuncia individual de fotografías.
