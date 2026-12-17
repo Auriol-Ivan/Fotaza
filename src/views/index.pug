@@ -32,6 +32,8 @@ html
             if rolId === 2
                 a(href="/moderacion") Panel de moderación
                 br
+            
+            a(href="/conversaciones") Mis conversaciones
                 
             br
 
@@ -142,6 +144,10 @@ html
 
                 if autenticado && publicacion.usuario_id !== usuarioId
 
+                    form(action="/intereses" method="POST")
+                        input(type="hidden" name="imagen_id" value=imagen.id)
+                        button(type="submit") Me interesa
+                    
                     details
 
                         summary Denunciar imagen

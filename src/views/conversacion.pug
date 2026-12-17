@@ -1,0 +1,67 @@
+doctype html
+html(lang="es")
+    head
+        meta(charset="UTF-8")
+        title Conversación - Fotaza
+    body
+        h1 Conversación privada
+
+        p Usuario conectado: #{usuario}
+
+        a(href="/conversaciones") Volver a mis conversaciones
+        br
+        a(href="/") Volver al inicio
+
+        hr
+
+        h2= conversacion.titulo
+        p Imagen: ##{conversacion.imagen_id}
+
+        if conversacion.interesado_id === usuarioId
+            p
+                | Conversación con el autor: 
+                a(href=`/perfiles/${conversacion.autor_id}`)= conversacion.autor
+        else
+            p
+                | Conversación con el interesado: 
+                a(href=`/perfiles/${conversacion.interesado_id}`)= conversacion.interesado
+
+        hr
+
+        h2 Mensajes
+
+        div(style="max-width: 700px;")
+            if mensajes.length === 0
+                p Todavía no hay mensajes. Iniciá la conversación.
+            else
+                each mensaje in mensajes
+                    - const esPropio = mensaje.remitente_id === usuarioId
+
+                    div(style=`display: flex; justify-content: ${esPropio ? "flex-end" : "flex-start"}; margin-bottom: 10px;`)
+                        div(style=`background-color: ${esPropio ? "#dbeafe" : "#eeeeee"}; padding: 12px; border-radius: 8px; max-width: 80%; overflow-wrap: anywhere;`)
+                            strong= esPropio ? "Vos" : mensaje.remitente
+
+                            p(style="white-space: pre-wrap;")= mensaje.contenido
+
+                            small= new Date(mensaje.fecha).toLocaleString("es-AR")
+
+                            if esPropio
+                                br
+                                small= mensaje.leido ? "Leído" : "Enviado"
+
+            hr
+
+            form(action=`/conversaciones/${conversacion.id}/mensajes` method="POST")
+                label(for="contenido") Escribir mensaje
+                br
+                textarea(
+                    id="contenido"
+                    name="contenido"
+                    rows="4"
+                    maxlength="2000"
+                    required
+                    placeholder="Escribí tu mensaje..."
+                    style="width: 100%; box-sizing: border-box;"
+                )
+                br
+                button(type="submit") Enviar mensaje

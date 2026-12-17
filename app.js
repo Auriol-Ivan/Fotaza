@@ -12,6 +12,7 @@ import valoracionesRoutes from "./src/routes/valoracionesRoutes.js";
 import etiquetasRoutes from "./src/routes/etiquetasRoutes.js";
 import denunciasComentariosRoutes from "./src/routes/denunciasComentariosRoutes.js";
 import denunciasRoutes from "./src/routes/denunciasRoutes.js";
+import interesesRoutes from "./src/routes/interesesRoutes.js";
 import { rateLimit } from "express-rate-limit";
 import {
     obtenerPublicaciones,
@@ -58,6 +59,8 @@ app.use(
     })
 );
 app.use("/", denunciasRoutes);
+
+app.use("/", interesesRoutes);
 
 async function validarSesionWeb(req, res, next) {
 

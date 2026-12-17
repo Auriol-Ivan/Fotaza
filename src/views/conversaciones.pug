@@ -1,0 +1,39 @@
+doctype html
+html(lang="es")
+    head
+        meta(charset="UTF-8")
+        title Mis conversaciones - Fotaza
+    body
+        h1 Mis conversaciones
+
+        p Usuario conectado: #{usuario}
+
+        a(href="/") Volver al inicio
+
+        hr
+
+        if conversaciones.length === 0
+            p Todavía no tenés conversaciones.
+        else
+            each conversacion in conversaciones
+                div(style="border: 1px solid #ccc; padding: 15px; margin-bottom: 15px;")
+                    h2= conversacion.titulo
+
+                    p Imagen: ##{conversacion.imagen_id}
+
+                    if conversacion.interesado_id === usuarioId
+                        p
+                            strong Interés enviado
+                        p
+                            | Autor: 
+                            a(href=`/perfiles/${conversacion.autor_id}`)= conversacion.autor
+                    else
+                        p
+                            strong Interés recibido
+                        p
+                            | Usuario interesado: 
+                            a(href=`/perfiles/${conversacion.interesado_id}`)= conversacion.interesado
+
+                    p Fecha: #{new Date(conversacion.fecha).toLocaleString("es-AR")}
+
+                    a(href=`/conversaciones/${conversacion.id}`) Abrir conversación
