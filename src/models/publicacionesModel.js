@@ -1023,3 +1023,70 @@ export async function buscarPublicacionesAvanzada(
 
     return publicaciones;
 }
+
+export async function obtenerPublicacionesPorIds(
+    ids,
+    usuarioId = null
+) {
+
+    if (ids.length === 0) {
+        return [];
+    }
+
+    const resultado = await pool.query(
+        `
+        SELECT
+            p.*,
+            u.nombre AS autor,
+            i.id AS imagen_id,
+            i.imagen_base64,
+            i.orden,
+            i.copyright,
+            i.marca_agua,
+            i.comentarios_cerrados,
+            COALESCE(
+                ROUND(AVG(v.puntuacion), 1),
+                0
+            ) AS promedio_valoracion,
+            COUNT(v.id)::integer AS cantidad_valoraciones,
+            MAX(v.puntuacion) FILTER (
+                WHERE v.usuario_id = $2::integer
+            ) AS valoracion_propia
+
+        FROM publicaciones p
+
+        INNER JOIN usuarios u
+            ON p.usuario_id = u.id
+
+        INNER JOIN imagenes i
+            ON p.id = i.publicacion_id
+            AND i.fecha_baja IS NULL
+
+        LEFT JOIN valoraciones v
+            ON i.id = v.imagen_id
+
+        WHERE p.id = ANY($1::integer[])
+            AND p.fecha_baja IS NULL
+            AND u.fecha_baja IS NULL
+
+        GROUP BY
+            p.id,
+            u.nombre,
+            i.id,
+            i.imagen_base64,
+            i.orden,
+            i.copyright,
+            i.marca_agua,
+            i.comentarios_cerrados
+
+        ORDER BY
+            array_position($1::integer[], p.id),
+            i.orden,
+            i.id
+        `,
+        [ids, usuarioId]
+    );
+
+    return await agruparPublicaciones(resultado.rows);
+
+}

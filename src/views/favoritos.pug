@@ -1,0 +1,82 @@
+doctype html
+html
+    head
+        meta(charset="UTF-8")
+        title Mis favoritos - Fotaza
+
+    body
+
+        h1 Mis favoritos
+
+        p Usuario: #{usuario}
+
+        a(href="/") Volver al inicio
+        br
+        a(href="/colecciones") Mis colecciones
+
+        hr
+
+        if publicaciones.length === 0
+
+            p Todavía no tenés publicaciones favoritas.
+
+        else
+
+            each publicacion in publicaciones
+
+                div(style="border: 1px solid #ccc; padding: 15px; margin-bottom: 20px;")
+
+                    h2= publicacion.titulo
+
+                    p
+                        | Autor: 
+                        a(href=`/perfiles/${publicacion.usuario_id}`)= publicacion.autor
+
+                    if publicacion.descripcion
+
+                        p= publicacion.descripcion
+
+                    form(action="/favoritos/eliminar" method="POST")
+
+                        input(type="hidden" name="publicacion_id" value=publicacion.id)
+                        input(type="hidden" name="origen" value="favoritos")
+
+                        button(type="submit") Quitar de favoritos
+
+                    if colecciones.length > 0
+
+                        form(action="/colecciones/guardar" method="POST" style="margin-top: 5px;")
+
+                            input(type="hidden" name="publicacion_id" value=publicacion.id)
+                            input(type="hidden" name="origen" value="favoritos")
+
+                            select(name="coleccion_id" required)
+
+                                option(value="" disabled selected) Seleccionar colección
+
+                                each coleccion in colecciones
+
+                                    option(value=coleccion.id)= coleccion.nombre
+
+                            button(type="submit") Guardar en colección
+
+                    else
+
+                        p
+                            a(href="/colecciones") Crear una colección
+
+                    each imagen in publicacion.imagenes
+
+                        div(style="margin-top: 15px;")
+
+                            img(src=imagen.imagen_base64 alt=publicacion.titulo style="max-width: 400px; width: 100%;")
+
+                            if imagen.copyright
+
+                                p Imagen protegida por copyright
+
+                            else
+
+                                p Imagen sin copyright
+
+                            p Valoración: #{imagen.promedio_valoracion}/5 (#{imagen.cantidad_valoraciones} valoraciones)

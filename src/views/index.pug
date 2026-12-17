@@ -28,6 +28,7 @@ html
 
             |  |
             a(href="/denuncias-comentarios") Denuncias de comentarios
+            br
 
             if rolId === 2
                 a(href="/moderacion") Panel de moderación
@@ -41,6 +42,12 @@ html
                 | Notificaciones
                 if notificacionesNoLeidas > 0
                     strong(style="color: red;")  (#{notificacionesNoLeidas})
+            br
+
+            a(href="/favoritos") Mis favoritos
+            br
+
+            a(href="/colecciones") Mis colecciones
             br
 
             a(href="/logout")
@@ -114,6 +121,32 @@ html
             if publicacion.descripcion
 
                 p= publicacion.descripcion
+
+            if autenticado
+                div(style="margin: 10px 0;")
+
+                    if publicacion.esFavorito
+                        form(action="/favoritos/eliminar" method="POST")
+                            input(type="hidden" name="publicacion_id" value=publicacion.id)
+                            button(type="submit") Quitar de favoritos
+                    else
+                        form(action="/favoritos" method="POST")
+                            input(type="hidden" name="publicacion_id" value=publicacion.id)
+                            button(type="submit") Agregar a favoritos
+
+                    if colecciones.length > 0
+                        form(action="/colecciones/guardar" method="POST" style="margin-top: 5px;")
+                            input(type="hidden" name="publicacion_id" value=publicacion.id)
+
+                            select(name="coleccion_id" required)
+                                option(value="" disabled selected) Seleccionar colección
+
+                                each coleccion in colecciones
+                                    option(value=coleccion.id)= coleccion.nombre
+
+                            button(type="submit") Guardar en colección
+                    else
+                        a(href="/colecciones") Crear una colección
 
             if autenticado && publicacion.usuario_id === usuarioId
 

@@ -1,0 +1,69 @@
+doctype html
+html
+    head
+        meta(charset="UTF-8")
+        title= coleccion.nombre + " - Fotaza"
+
+    body
+
+        h1= coleccion.nombre
+
+        p Usuario: #{usuario}
+
+        a(href="/") Volver al inicio
+        br
+        a(href="/colecciones") Mis colecciones
+        br
+        a(href="/favoritos") Mis favoritos
+
+        hr
+
+        p Fecha de creación: #{new Date(coleccion.fecha).toLocaleDateString("es-AR")}
+
+        p Cantidad de publicaciones: #{publicaciones.length}
+
+        hr
+
+        if publicaciones.length === 0
+
+            p Esta colección todavía no tiene publicaciones.
+
+            a(href="/") Buscar publicaciones para guardar
+
+        else
+
+            each publicacion in publicaciones
+
+                div(style="border: 1px solid #ccc; padding: 15px; margin-bottom: 20px;")
+
+                    h2= publicacion.titulo
+
+                    p
+                        | Autor: 
+                        a(href=`/perfiles/${publicacion.usuario_id}`)= publicacion.autor
+
+                    if publicacion.descripcion
+
+                        p= publicacion.descripcion
+
+                    form(action=`/colecciones/${coleccion.id}/quitar` method="POST")
+
+                        input(type="hidden" name="publicacion_id" value=publicacion.id)
+
+                        button(type="submit") Quitar de la colección
+
+                    each imagen in publicacion.imagenes
+
+                        div(style="margin-top: 15px;")
+
+                            img(src=imagen.imagen_base64 alt=publicacion.titulo style="max-width: 400px; width: 100%;")
+
+                            if imagen.copyright
+
+                                p Imagen protegida por copyright
+
+                            else
+
+                                p Imagen sin copyright
+
+                            p Valoración: #{imagen.promedio_valoracion}/5 (#{imagen.cantidad_valoraciones} valoraciones)

@@ -1,0 +1,62 @@
+doctype html
+html
+    head
+        meta(charset="UTF-8")
+        title Mis colecciones - Fotaza
+
+    body
+
+        h1 Mis colecciones
+
+        p Usuario: #{usuario}
+
+        a(href="/") Volver al inicio
+        br
+        a(href="/favoritos") Mis favoritos
+
+        hr
+
+        h2 Crear colección
+
+        form(action="/colecciones" method="POST")
+
+            label(for="nombre") Nombre:
+            input#nombre(type="text" name="nombre" maxlength="100" required)
+
+            button(type="submit") Crear colección
+
+        hr
+
+        h2 Colecciones guardadas
+
+        if colecciones.length === 0
+
+            p Todavía no tenés colecciones.
+
+        else
+
+            each coleccion in colecciones
+
+                div(style="border: 1px solid #ccc; padding: 15px; margin-bottom: 20px;")
+
+                    h3= coleccion.nombre
+
+                    p Publicaciones: #{coleccion.cantidad_publicaciones}
+
+                    p Fecha de creación: #{new Date(coleccion.fecha).toLocaleDateString("es-AR")}
+
+                    a(href=`/colecciones/${coleccion.id}`) Ver colección
+
+                    details(style="margin-top: 10px;")
+
+                        summary Cambiar nombre
+
+                        form(action=`/colecciones/${coleccion.id}/editar` method="POST")
+
+                            input(type="text" name="nombre" value=coleccion.nombre maxlength="100" required)
+
+                            button(type="submit") Guardar cambios
+
+                    form(action=`/colecciones/${coleccion.id}/eliminar` method="POST" style="margin-top: 10px;" onsubmit="return confirm('¿Seguro que querés eliminar esta colección?');")
+
+                        button(type="submit") Eliminar colección

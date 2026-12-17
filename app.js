@@ -14,6 +14,8 @@ import denunciasComentariosRoutes from "./src/routes/denunciasComentariosRoutes.
 import denunciasRoutes from "./src/routes/denunciasRoutes.js";
 import interesesRoutes from "./src/routes/interesesRoutes.js";
 import notificacionesRoutes from "./src/routes/notificacionesRoutes.js";
+import favoritosRoutes from "./src/routes/favoritosRoutes.js";
+import coleccionesRoutes from "./src/routes/coleccionesRoutes.js";
 import { rateLimit } from "express-rate-limit";
 import {
     obtenerPublicaciones,
@@ -26,6 +28,8 @@ import { obtenerComentariosPorImagen } from "./src/models/comentariosModel.js";
 import { existeSeguimiento } from "./src/models/seguidoresModel.js";
 import { obtenerMotivosDenuncia } from "./src/models/denunciasComentariosModel.js";
 import { contarNotificacionesNoLeidas } from "./src/models/notificacionesModel.js";
+import { obtenerIdsFavoritos } from "./src/models/favoritosModel.js";
+import { obtenerColecciones } from "./src/models/coleccionesModel.js";
 import { mostrarPerfil } from "./src/controllers/perfilesController.js";
 
 dotenv.config();
@@ -65,6 +69,10 @@ app.use("/", denunciasRoutes);
 app.use("/", interesesRoutes);
 
 app.use("/", notificacionesRoutes);
+
+app.use("/", favoritosRoutes);
+
+app.use("/", coleccionesRoutes);
 
 async function validarSesionWeb(req, res, next) {
 
@@ -136,6 +144,14 @@ app.get("/", validarSesionWeb, async (req, res) => {
             ? await contarNotificacionesNoLeidas(req.usuario.id)
             : 0;
 
+        const idsFavoritos = autenticado
+            ? await obtenerIdsFavoritos(req.usuario.id)
+            : [];
+
+        const colecciones = autenticado
+            ? await obtenerColecciones(req.usuario.id)
+            : [];
+
         const motivosDenuncia = autenticado
             ? await obtenerMotivosDenuncia()
             : [];
@@ -156,6 +172,10 @@ app.get("/", validarSesionWeb, async (req, res) => {
             );
 
         for (const publicacion of publicaciones) {
+
+            publicacion.esFavorito = idsFavoritos.includes(
+                publicacion.id
+            );
 
             publicacion.siguiendo = false;
 
@@ -199,7 +219,8 @@ app.get("/", validarSesionWeb, async (req, res) => {
             rolId: req.usuario?.rol_id ?? null,
             motivosDenuncia,
             soloSeguidos,
-            notificacionesNoLeidas
+            notificacionesNoLeidas,
+            colecciones
         });
 
     } catch (error) {
